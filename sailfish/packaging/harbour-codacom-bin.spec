@@ -19,7 +19,7 @@ Release:        1
 Summary:        OpenCode session commander over SSH
 Group:          Applications/Development
 License:        GPL-3.0-or-later
-URL:            https://example.org/codacom
+URL:            https://github.com/zx97/codacom
 Source0:        %{name}-%{version}.tar.gz
 BuildArch:      aarch64
 

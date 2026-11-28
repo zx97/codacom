@@ -222,9 +222,8 @@ Ensuite :
 
 ### Liste de contrôle avant publication
 
-- [ ] remplacer `URL: https://example.org/codacom` (specs, README, métadonnées)
-      par l'adresse réelle du dépôt ;
-- [ ] dépôt Git public + tag `v0.1.0` (les scripts utilisent `git archive`) ;
+- [x] URL du dépôt renseignée (https://github.com/zx97/codacom) ;
+- [x] dépôt Git public + tag `v0.1.0` (https://github.com/zx97/codacom) ;
 - [ ] captures d'écran neutres (aucun nom d'hôte, utilisateur ou session réels) ;
 - [ ] incrémenter `Version:`/`Release:` et ajouter une entrée à
       `rpm/harbour-codacom.changes`.

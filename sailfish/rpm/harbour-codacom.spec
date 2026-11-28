@@ -4,7 +4,7 @@ Version:        0.1.0
 Release:        1
 Group:          Applications/Development
 License:        GPL-3.0-or-later
-URL:            https://example.org/codacom
+URL:            https://github.com/zx97/codacom
 Source0:        %{name}-%{version}.tar.bz2
 
 Requires:       sailfishsilica-qt5 >= 0.10.9

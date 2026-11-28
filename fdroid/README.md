@@ -31,8 +31,7 @@ flowchart LR
 1. **Publier le dépôt** (GitHub, GitLab, Codeberg…) et pousser un tag `v0.1.0`.
    F-Droid n'accepte pas de tag comme `commit:` : il faut le hash complet,
    qui se récupère avec `git rev-parse 'v0.1.0^{commit}'`.
-2. **Remplacer les URL** `https://example.org/codacom` dans
-   `fdroid/dev.codacom.yml` (SourceCode, IssueTracker, Changelog, Repo).
+2. **URL déjà renseignée** : `https://github.com/zx97/codacom`.
 3. **Captures d'écran** : `fastlane/metadata/android/en-US/images/phoneScreenshots/`
    et `fr-FR/…`, au format PNG, avec un profil neutre (aucun nom d'hôte,
    d'utilisateur ni de session réelle).
