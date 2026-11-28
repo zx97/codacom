@@ -297,6 +297,19 @@ police embarquée (JetBrains Mono) reste sous SIL OFL 1.1.
 
 ## Publication
 
+### Dépôts
+
+| Remote | URL | Rôle |
+|---|---|---|
+| `origin` | <https://github.com/zx97/codacom> | dépôt de référence (F-Droid pointe ici) |
+| `gitlab` | <https://gitlab.com/zx97/codacom> | miroir |
+
+Une release se pousse sur les deux :
+
+```sh
+git push origin main --tags && git push gitlab main --tags
+```
+
 ### Android — F-Droid
 
 | Élément | État |
