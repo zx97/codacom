@@ -303,11 +303,11 @@ police embarquée (JetBrains Mono) reste sous SIL OFL 1.1.
 |---|---|
 | Interface bilingue (`values/` français, `values-en/` anglais) | ✅ 162 chaînes, sélecteur de langue par application (`localeConfig`, Android 13+) |
 | Métadonnées `fastlane/metadata/android/{en-US,fr-FR}/` | ✅ |
-| Recette de build `fdroid/dev.codacom.yml` | ✅ |
+| Recette de build `fdroid/dev.codacom.yml` (URL + hash v0.1.0) | ✅ |
 | Build type F-Droid vérifié (sans `local.properties`, `ANDROID_HOME` seul) | ✅ produit `app-release-unsigned.apk` |
 | `./gradlew :app:lintDebug` | ✅ 0 erreur |
-| Dépôt Git public + tag | ❌ à faire |
-| Captures d'écran (`images/phoneScreenshots/`) | ❌ à faire |
+| Dépôt Git public + tag | ✅ <https://github.com/zx97/codacom> (`v0.1.0`) |
+| Captures d'écran neutres (`images/phoneScreenshots/`, 3 × FR/EN) | ✅ |
 
 F-Droid compile et signe lui-même : aucune clé de signature à fournir. La
 recette exige un **hash de commit complet** (pas un nom de tag) et l'URL réelle

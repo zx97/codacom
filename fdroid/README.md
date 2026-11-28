@@ -12,6 +12,8 @@ et signe lui-même.
 | Métadonnées de fiche (titre, descriptions, changelog FR/EN) | `fastlane/metadata/android/{en-US,fr-FR}/` |
 | Licence GPL-3.0-or-later | `LICENSE`, embarquée dans l'APK via `assets/LICENSE` |
 | Wrapper Gradle versionné | `gradle/wrapper/` |
+| Dépôt public + tag `v0.1.0` | <https://github.com/zx97/codacom> |
+| Captures d'écran FR/EN | `fastlane/metadata/android/*/images/phoneScreenshots/` |
 | Build reproductible sans `local.properties` | vérifié : `ANDROID_HOME` suffit |
 | Sortie attendue par F-Droid | `app/build/outputs/apk/release/app-release-unsigned.apk` |
 
@@ -32,9 +34,9 @@ flowchart LR
    F-Droid n'accepte pas de tag comme `commit:` : il faut le hash complet,
    qui se récupère avec `git rev-parse 'v0.1.0^{commit}'`.
 2. **URL déjà renseignée** : `https://github.com/zx97/codacom`.
-3. **Captures d'écran** : `fastlane/metadata/android/en-US/images/phoneScreenshots/`
-   et `fr-FR/…`, au format PNG, avec un profil neutre (aucun nom d'hôte,
-   d'utilisateur ni de session réelle).
+3. **Captures d'écran** : déjà présentes, 3 par langue dans
+   `fastlane/metadata/android/{en-US,fr-FR}/images/phoneScreenshots/`
+   (profil neutre `dev@example.com`, 1080×2400, sans canal alpha).
 4. **Soumettre** :
 
 ```sh
