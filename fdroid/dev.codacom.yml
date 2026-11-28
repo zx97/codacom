@@ -24,7 +24,7 @@ Repo: https://github.com/zx97/codacom.git
 Builds:
   - versionName: 0.1.0
     versionCode: 1
-    commit: 019818b0feae82c310d544475c6e03ec41215c09
+    commit: 59b7c49ce6e8a37069828e882b42c60ba4c22eae
     gradle:
       - yes
     output: app/build/outputs/apk/release/app-release-unsigned.apk
