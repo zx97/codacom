@@ -18,10 +18,9 @@ BuildRequires:  pkgconfig(Qt5DBus)
 BuildRequires:  desktop-file-utils
 
 %description
-Connexion SSH à un ordinateur de développement, découverte du service
-OpenCode V2 qui y tourne, et un onglet par session ouverte : lecture,
-envoi de messages, autorisations, formulaires, photos en pièce jointe et
-notifications. Le texte de la GPL est embarqué dans le binaire
+SSH connection to a development machine, discovery of the OpenCode V2 service
+running there, and one tab per open session: conversation, permissions, forms,
+photo attachments and notifications. The GPL text is embedded in the binary
 (`harbour-codacom --licence`).
 
 %prep
@@ -47,4 +46,4 @@ desktop-file-install --delete-original \
 
 %changelog
 * Wed Nov 25 2026 codacom contributors <codacom@example.org> - 0.1.0-1
-- Première version : SSH, découverte opencode, sessions, chat, pièces jointes.
+- First version: SSH, opencode discovery, sessions, chat, attachments.

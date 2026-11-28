@@ -1,4 +1,4 @@
 * Wed Nov 25 2026 codacom contributors <codacom@example.org> - 0.1.0-1
-- Première version Sailfish : connexion SSH, découverte du service opencode,
-  onglets de sessions, conversation, envoi de messages, autorisations,
-  photos en pièce jointe, notifications, maintien de l'écran allumé.
+- First Sailfish release: SSH connection, opencode service discovery, session
+  tabs, conversation, message sending, permissions, photo attachments,
+  notifications, screen kept on.

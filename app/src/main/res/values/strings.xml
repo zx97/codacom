@@ -1,201 +1,201 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Source strings: French. English lives in values-en/strings.xml.
-  Keep this file and values-en in sync; `./gradlew lint` flags missing keys.
+  Default strings: English. French lives in values-fr/strings.xml.
+  Keep both files in sync; `./gradlew lint` flags missing keys.
 -->
 <resources>
     <string name="app_name" translatable="false">codacom</string>
-    <string name="app_tagline">Sessions OpenCode, où que vous soyez</string>
+    <string name="app_tagline">OpenCode sessions, wherever you are</string>
 
     <!-- Common actions -->
-    <string name="action_about">À propos</string>
-    <string name="action_cancel">Annuler</string>
-    <string name="action_close">Fermer</string>
-    <string name="action_save">Enregistrer</string>
-    <string name="action_delete">Supprimer</string>
-    <string name="action_edit">Modifier</string>
-    <string name="action_retry">Réessayer</string>
-    <string name="action_connect">Se connecter</string>
-    <string name="action_disconnect">Se déconnecter</string>
-    <string name="action_refresh">Rafraîchir</string>
-    <string name="action_interrupt">Interrompre</string>
-    <string name="action_send">Envoyer</string>
-    <string name="action_open">Ouvrir</string>
-    <string name="action_answer">Répondre</string>
+    <string name="action_about">About</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_close">Close</string>
+    <string name="action_save">Save</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_connect">Connect</string>
+    <string name="action_disconnect">Disconnect</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_interrupt">Interrupt</string>
+    <string name="action_send">Send</string>
+    <string name="action_open">Open</string>
+    <string name="action_answer">Answer</string>
     <string name="menu">Menu</string>
 
     <!-- Connect screen -->
-    <string name="host_title">Hôte</string>
-    <string name="host_new">Nouvel hôte</string>
-    <string name="host_edit">Modifier l\'hôte</string>
-    <string name="host_delete_title">Supprimer cet hôte ?</string>
-    <string name="host_delete_message">« %1$s » et ses identifiants enregistrés seront effacés.</string>
-    <string name="hosts_empty_title">Aucun hôte configuré</string>
-    <string name="hosts_empty_body">Ajoutez un ordinateur joignable en SSH. L\'application y trouvera le service OpenCode et ouvrira un tunnel local pour chaque session.</string>
-    <string name="connection_failed">Connexion impossible</string>
-    <string name="action_detail_show">Détail</string>
-    <string name="action_detail_hide">Masquer le détail</string>
+    <string name="host_title">Host</string>
+    <string name="host_new">New host</string>
+    <string name="host_edit">Edit host</string>
+    <string name="host_delete_title">Delete this host?</string>
+    <string name="host_delete_message">“%1$s” and its saved credentials will be erased.</string>
+    <string name="hosts_empty_title">No host configured</string>
+    <string name="hosts_empty_body">Add a computer reachable over SSH. The app will find the OpenCode service there and open a local tunnel for each session.</string>
+    <string name="connection_failed">Connection failed</string>
+    <string name="action_detail_show">Details</string>
+    <string name="action_detail_hide">Hide details</string>
 
     <!-- Host editor -->
-    <string name="auth_title">Authentification</string>
-    <string name="auth_password">Mot de passe</string>
-    <string name="auth_private_key">Clé privée</string>
-    <string name="chip_password">mot de passe</string>
-    <string name="chip_private_key">clé privée</string>
+    <string name="auth_title">Authentication</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_private_key">Private key</string>
+    <string name="chip_password">password</string>
+    <string name="chip_private_key">private key</string>
     <string name="chip_remote_port">port %1$d</string>
-    <string name="field_name_optional">Nom (facultatif)</string>
-    <string name="field_host">Hôte ou IP</string>
-    <string name="field_user">Utilisateur SSH</string>
+    <string name="field_name_optional">Name (optional)</string>
+    <string name="field_host">Host or IP</string>
+    <string name="field_user">SSH user</string>
     <string name="field_port">Port</string>
-    <string name="field_ssh_password">Mot de passe SSH</string>
-    <string name="field_key_passphrase">Phrase de passe de la clé (si chiffrée)</string>
-    <string name="field_opencode_password">Mot de passe</string>
+    <string name="field_ssh_password">SSH password</string>
+    <string name="field_key_passphrase">Key passphrase (if encrypted)</string>
+    <string name="field_opencode_password">Password</string>
     <string name="field_opencode_port">Port (0 = auto)</string>
     <string name="password_auto">auto</string>
-    <string name="key_none">aucune clé</string>
-    <string name="key_stored">clé enregistrée</string>
-    <string name="key_import">Importer une clé…</string>
-    <string name="key_replace">Remplacer la clé…</string>
-    <string name="show_password">Afficher le mot de passe</string>
-    <string name="opencode_service">Service OpenCode</string>
-    <string name="opencode_port_hint">Laissez vide/0 pour la découverte automatique sur l\'hôte.</string>
+    <string name="key_none">no key</string>
+    <string name="key_stored">key stored</string>
+    <string name="key_import">Import a key…</string>
+    <string name="key_replace">Replace key…</string>
+    <string name="show_password">Show password</string>
+    <string name="opencode_service">OpenCode service</string>
+    <string name="opencode_port_hint">Leave empty or 0 to discover it automatically on the host.</string>
 
-    <string name="notice_host_saved">Hôte « %1$s » enregistré</string>
-    <string name="notice_host_deleted">Hôte « %1$s » supprimé</string>
-    <string name="connecting_ssh">Connexion SSH à %1$s…</string>
-    <string name="connected_to">Connecté à %1$s · opencode %2$s</string>
-    <string name="reconnected_to">Reconnecté à %1$s</string>
-    <string name="error_stream_interrupted">Flux d\'événements interrompu : %1$s</string>
+    <string name="notice_host_saved">Host “%1$s” saved</string>
+    <string name="notice_host_deleted">Host “%1$s” deleted</string>
+    <string name="connecting_ssh">Connecting to %1$s over SSH…</string>
+    <string name="connected_to">Connected to %1$s · opencode %2$s</string>
+    <string name="reconnected_to">Reconnected to %1$s</string>
+    <string name="error_stream_interrupted">Event stream interrupted: %1$s</string>
 
     <!-- Host validation -->
-    <string name="validation_host_missing">Hôte manquant</string>
-    <string name="validation_user_missing">Utilisateur manquant</string>
-    <string name="validation_ssh_port">Port SSH invalide</string>
-    <string name="validation_opencode_port">Port opencode invalide (0 = automatique)</string>
-    <string name="validation_password_missing">Mot de passe SSH manquant</string>
-    <string name="validation_key_missing">Aucune clé privée importée</string>
+    <string name="validation_host_missing">Host missing</string>
+    <string name="validation_user_missing">User missing</string>
+    <string name="validation_ssh_port">Invalid SSH port</string>
+    <string name="validation_opencode_port">Invalid opencode port (0 = automatic)</string>
+    <string name="validation_password_missing">SSH password missing</string>
+    <string name="validation_key_missing">No private key imported</string>
 
     <!-- Workspace -->
-    <string name="forget_host_key">Oublier la clé d\'hôte SSH</string>
-    <string name="reconnecting">Connexion perdue, reconnexion…</string>
-    <string name="open_session">Ouvrir une session</string>
-    <string name="no_open_tab">Aucun onglet ouvert</string>
-    <string name="choose_session">Choisir une session</string>
-    <string name="close_tab">Fermer l\'onglet</string>
-    <string name="session_running">en cours</string>
-    <string name="permission_requested">Autorisation demandée</string>
-    <string name="permission_once">Une fois</string>
-    <string name="permission_always">Toujours</string>
-    <string name="permission_reject">Refuser</string>
-    <string name="image_unreadable">Image illisible</string>
-    <string name="choose_image">Choisir une image</string>
-    <string name="take_photo">Prendre une photo</string>
-    <string name="no_camera_app">Aucune application appareil photo</string>
-    <string name="photo_ready">Photo prête à l\'envoi</string>
-    <string name="remove_photo">Retirer la photo</string>
-    <string name="file_share_unavailable">Partage de fichier indisponible</string>
-    <string name="message_hint">Message pour opencode…</string>
-    <string name="waiting_first_message">En attente du premier message…</string>
-    <string name="no_messages">Aucun message dans cette session</string>
-    <string name="no_open_sessions">Aucune session ouverte</string>
-    <string name="new_session">Nouvelle session</string>
-    <string name="sessions_title">Sessions OpenCode</string>
-    <string name="filter_sessions">Filtrer par titre ou répertoire</string>
-    <string name="no_sessions">Aucune session</string>
-    <string name="tab_open">onglet ouvert</string>
+    <string name="forget_host_key">Forget SSH host key</string>
+    <string name="reconnecting">Connection lost, reconnecting…</string>
+    <string name="open_session">Open a session</string>
+    <string name="no_open_tab">No open tab</string>
+    <string name="choose_session">Choose a session</string>
+    <string name="close_tab">Close tab</string>
+    <string name="session_running">running</string>
+    <string name="permission_requested">Permission requested</string>
+    <string name="permission_once">Once</string>
+    <string name="permission_always">Always</string>
+    <string name="permission_reject">Reject</string>
+    <string name="image_unreadable">Unreadable image</string>
+    <string name="choose_image">Choose an image</string>
+    <string name="take_photo">Take a photo</string>
+    <string name="no_camera_app">No camera app found</string>
+    <string name="photo_ready">Photo ready to send</string>
+    <string name="remove_photo">Remove photo</string>
+    <string name="file_share_unavailable">File sharing unavailable</string>
+    <string name="message_hint">Message for opencode…</string>
+    <string name="waiting_first_message">Waiting for the first message…</string>
+    <string name="no_messages">No messages in this session</string>
+    <string name="no_open_sessions">No open session</string>
+    <string name="new_session">New session</string>
+    <string name="sessions_title">OpenCode sessions</string>
+    <string name="filter_sessions">Filter by title or directory</string>
+    <string name="no_sessions">No session</string>
+    <string name="tab_open">open tab</string>
 
     <!-- Directory picker -->
-    <string name="directory_subtitle">Répertoire de travail sur l\'hôte distant</string>
-    <string name="directory_empty">Aucun sous-répertoire</string>
-    <string name="create_session_here">Créer la session ici</string>
+    <string name="directory_subtitle">Working directory on the remote host</string>
+    <string name="directory_empty">No sub-directory</string>
+    <string name="create_session_here">Create the session here</string>
 
     <!-- Conversation -->
-    <string name="load_older">Charger les messages plus anciens</string>
-    <string name="agent_working">opencode travaille…</string>
-    <string name="new_message">nouveau message</string>
-    <string name="jump_to_latest">Aller au dernier message</string>
-    <string name="reasoning">Réflexion</string>
-    <string name="tool_fallback">outil</string>
-    <string name="tool_input">Entrée</string>
-    <string name="tool_output">Sortie</string>
+    <string name="load_older">Load older messages</string>
+    <string name="agent_working">opencode is working…</string>
+    <string name="new_message">new message</string>
+    <string name="jump_to_latest">Jump to the latest message</string>
+    <string name="reasoning">Reasoning</string>
+    <string name="tool_fallback">tool</string>
+    <string name="tool_input">Input</string>
+    <string name="tool_output">Output</string>
     <string name="status_ok">OK</string>
-    <string name="status_running">en cours</string>
-    <string name="status_error">erreur</string>
-    <string name="idle_completed">terminé</string>
-    <string name="idle_failed">échec</string>
-    <string name="idle_interrupted">interrompu</string>
-    <string name="meta_compacted">contexte compacté</string>
-    <string name="meta_skill">compétence %1$s</string>
-    <string name="meta_agent">agent : %1$s</string>
-    <string name="meta_model">modèle : %1$s</string>
-    <string name="meta_directory">répertoire : %1$s</string>
+    <string name="status_running">running</string>
+    <string name="status_error">error</string>
+    <string name="idle_completed">done</string>
+    <string name="idle_failed">failed</string>
+    <string name="idle_interrupted">interrupted</string>
+    <string name="meta_compacted">context compacted</string>
+    <string name="meta_skill">skill %1$s</string>
+    <string name="meta_agent">agent: %1$s</string>
+    <string name="meta_model">model: %1$s</string>
+    <string name="meta_directory">directory: %1$s</string>
 
     <!-- Forms -->
-    <string name="form_field_required">« %1$s » est obligatoire</string>
-    <string name="agent_question">Question de l\'agent</string>
+    <string name="form_field_required">“%1$s” is required</string>
+    <string name="agent_question">Question from the agent</string>
 
     <!-- Activity indicator -->
-    <string name="activity_thinking">Réflexion…</string>
-    <string name="activity_answer">Réponse…</string>
-    <string name="activity_tool">Outil : %1$s</string>
-    <string name="activity_tool_generic">Outil…</string>
-    <string name="activity_step">Étape…</string>
-    <string name="activity_compacting">Compactage…</string>
-    <string name="activity_retry">Nouvelle tentative…</string>
+    <string name="activity_thinking">Thinking…</string>
+    <string name="activity_answer">Answering…</string>
+    <string name="activity_tool">Tool: %1$s</string>
+    <string name="activity_tool_generic">Tool…</string>
+    <string name="activity_step">Step…</string>
+    <string name="activity_compacting">Compacting…</string>
+    <string name="activity_retry">Retrying…</string>
 
     <!-- Notices and connection steps -->
-    <string name="error_read_key">Impossible de lire cette clé</string>
-    <string name="error_api_refused">Le service opencode a refusé la connexion : %1$s</string>
-    <string name="error_http">Erreur HTTP %1$d</string>
-    <string name="error_no_directory">Impossible de trouver un répertoire de départ</string>
-    <string name="error_busy">Connexion en cours, réessayez dans un instant</string>
-    <string name="error_busy_photo">Connexion en cours, photo non envoyée</string>
-    <string name="notice_host_key_forgotten">Clé d\'hôte oubliée : elle sera réépinglée à la prochaine connexion</string>
-    <string name="notice_session_created">Session créée dans %1$s</string>
-    <string name="connecting_service">Recherche du service opencode…</string>
-    <string name="connecting_tunnel">Ouverture du tunnel local…</string>
+    <string name="error_read_key">Unable to read this key</string>
+    <string name="error_api_refused">The opencode service refused the connection: %1$s</string>
+    <string name="error_http">HTTP error %1$d</string>
+    <string name="error_no_directory">Could not find a starting directory</string>
+    <string name="error_busy">Connecting, try again in a moment</string>
+    <string name="error_busy_photo">Connecting, photo not sent</string>
+    <string name="notice_host_key_forgotten">Host key forgotten: it will be pinned again on the next connection</string>
+    <string name="notice_session_created">Session created in %1$s</string>
+    <string name="connecting_service">Looking for the opencode service…</string>
+    <string name="connecting_tunnel">Opening the local tunnel…</string>
 
 
     <!-- SSH and discovery errors -->
-    <string name="error_ssh_session_refused">Connexion SSH refusée par %1$s</string>
-    <string name="error_ssh_not_connected">SSH non connecté</string>
-    <string name="error_ssh_upload_refused">Envoi de la pièce jointe refusé : %1$s</string>
-    <string name="error_ssh_upload_no_path">Chemin distant introuvable après l\'envoi</string>
-    <string name="error_ssh_key_missing">Clé privée introuvable : réimportez-la dans l\'application.</string>
-    <string name="error_ssh_key_unusable">Aucune clé privée exploitable dans %1$s</string>
-    <string name="error_ssh_host_key_mismatch">Clé d\'hôte SSH inconnue pour %1$s.\nEmpreinte reçue : %2$s\nEmpreinte épinglée : %3$s\nConnexion refusée (risque d\'interception). Supprimez l\'hôte pour réépingler.</string>
-    <string name="error_ssh_auth">Authentification SSH refusée</string>
-    <string name="error_ssh_timeout">Délai dépassé en contactant le serveur SSH</string>
-    <string name="error_ssh_refused">Connexion SSH refusée (port fermé ?)</string>
-    <string name="error_ssh_unknown_host">Hôte introuvable</string>
-    <string name="error_ssh_network">Réseau injoignable</string>
-    <string name="error_ssh_generic">Échec SSH : %1$s</string>
-    <string name="error_service_missing_both">Impossible de trouver le port et le mot de passe du service opencode sur l\'hôte distant.\n\nVérifiez qu\'OpenCode tourne et que la commande `opencode` est dans le PATH.\nVous pouvez aussi renseigner le port et le mot de passe à la main dans l\'hôte.</string>
-    <string name="error_service_missing_port">Impossible de trouver le port du service opencode sur l\'hôte distant.\n\nVérifiez qu\'OpenCode tourne et que la commande `opencode` est dans le PATH.\nVous pouvez aussi renseigner le port et le mot de passe à la main dans l\'hôte.</string>
-    <string name="error_service_missing_password">Impossible de trouver le mot de passe du service opencode sur l\'hôte distant.\n\nVérifiez qu\'OpenCode tourne et que la commande `opencode` est dans le PATH.\nVous pouvez aussi renseigner le port et le mot de passe à la main dans l\'hôte.</string>
-    <string name="error_detail">\n\nDétail : %1$s</string>
+    <string name="error_ssh_session_refused">SSH connection refused by %1$s</string>
+    <string name="error_ssh_not_connected">Not connected over SSH</string>
+    <string name="error_ssh_upload_refused">Attachment upload refused: %1$s</string>
+    <string name="error_ssh_upload_no_path">Remote path not found after the upload</string>
+    <string name="error_ssh_key_missing">Private key not found: import it again in the app.</string>
+    <string name="error_ssh_key_unusable">No usable private key in %1$s</string>
+    <string name="error_ssh_host_key_mismatch">Unknown SSH host key for %1$s.\nReceived fingerprint: %2$s\nPinned fingerprint: %3$s\nConnection refused (possible interception). Delete the host to pin it again.</string>
+    <string name="error_ssh_auth">SSH authentication refused</string>
+    <string name="error_ssh_timeout">Timed out contacting the SSH server</string>
+    <string name="error_ssh_refused">SSH connection refused (closed port?)</string>
+    <string name="error_ssh_unknown_host">Host not found</string>
+    <string name="error_ssh_network">Network unreachable</string>
+    <string name="error_ssh_generic">SSH failed: %1$s</string>
+    <string name="error_service_missing_both">Cannot find the opencode service port and password on the remote host.\n\nCheck that OpenCode runs and that the `opencode` command is in PATH.\nYou can also enter the port and password manually in the host.</string>
+    <string name="error_service_missing_port">Cannot find the opencode service port on the remote host.\n\nCheck that OpenCode runs and that the `opencode` command is in PATH.\nYou can also enter the port and password manually in the host.</string>
+    <string name="error_service_missing_password">Cannot find the opencode service password on the remote host.\n\nCheck that OpenCode runs and that the `opencode` command is in PATH.\nYou can also enter the port and password manually in the host.</string>
+    <string name="error_detail">\n\nDetails: %1$s</string>
 
     <!-- Relative time -->
-    <string name="time_just_now">à l\'instant</string>
-    <string name="time_minutes_ago">il y a %1$d min</string>
-    <string name="time_hours_ago">il y a %1$d h</string>
-    <string name="time_days_ago">il y a %1$d j</string>
+    <string name="time_just_now">just now</string>
+    <string name="time_minutes_ago">%1$d min ago</string>
+    <string name="time_hours_ago">%1$d h ago</string>
+    <string name="time_days_ago">%1$d d ago</string>
 
     <!-- About dialog -->
     <string name="about_version">codacom · GPL-3.0-or-later</string>
-    <string name="about_license_body">Le texte complet de la licence est embarqué dans l\'application. Sur Sailfish, la même commande existe : codacom --licence.</string>
-    <string name="license_unavailable">Licence indisponible.</string>
+    <string name="about_license_body">The full licence text is embedded in the application. On Sailfish, the same command exists: codacom --licence.</string>
+    <string name="license_unavailable">Licence unavailable.</string>
 
     <!-- Notifications -->
-    <string name="channel_turns_name">Fins de tour</string>
-    <string name="channel_turns_description">Une session OpenCode a terminé ou échoué.</string>
-    <string name="channel_attention_name">Autorisations et questions</string>
-    <string name="channel_attention_description">OpenCode attend une réponse pour continuer.</string>
-    <string name="notification_turn_done">Tour terminé</string>
-    <string name="notification_turn_failed">Le tour a échoué</string>
-    <string name="notification_turn_interrupted">Tour interrompu</string>
-    <string name="notification_permission_title">Autorisation demandée</string>
-    <string name="notification_permission_body">L\'agent attend votre réponse</string>
-    <string name="notification_form_title">Question de l\'agent</string>
-    <string name="notification_form_body">Un formulaire attend une réponse</string>
+    <string name="channel_turns_name">Turn endings</string>
+    <string name="channel_turns_description">An OpenCode session finished or failed.</string>
+    <string name="channel_attention_name">Permissions and questions</string>
+    <string name="channel_attention_description">OpenCode is waiting for an answer to continue.</string>
+    <string name="notification_turn_done">Turn finished</string>
+    <string name="notification_turn_failed">The turn failed</string>
+    <string name="notification_turn_interrupted">Turn interrupted</string>
+    <string name="notification_permission_title">Permission requested</string>
+    <string name="notification_permission_body">The agent is waiting for your answer</string>
+    <string name="notification_form_title">Question from the agent</string>
+    <string name="notification_form_body">A form is waiting for an answer</string>
 </resources>

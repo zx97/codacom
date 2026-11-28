@@ -2,309 +2,299 @@
 
 *codacom = opencode coding agent session commander.*
 
-Deux clients pour commander des sessions OpenCode à distance :
+Two clients to drive OpenCode sessions remotely:
 
-- **Android** (ce document, à la racine) : `app/`
-- **Sailfish OS** : `sailfish/` (Silica/QML + backend Qt, voir `sailfish/README.md`)
+- **Android** (this document, repository root): `app/`
+- **Sailfish OS**: `sailfish/` (Silica/QML + Qt backend, see `sailfish/README.md`)
 
-Petite application Android qui se connecte en SSH à un ordinateur de
-développement, retrouve le service **OpenCode V2** qui y tourne, et affiche
-**un onglet par session OpenCode ouverte**. On peut lire la conversation,
-envoyer un message et interrompre l'agent depuis le téléphone, dans la *même*
-session que le terminal resté sur le bureau.
+A small application that connects over SSH to a development machine, finds the
+**OpenCode V2** service running there, and shows **one tab per open OpenCode
+session**. From the phone you can read the conversation, send a message and
+interrupt the agent, in the *same* session as the terminal left on the desktop.
 
 ```
 ┌───────────────────────────┐        SSH (port 22)        ┌───────────────────────────────┐
-│ Téléphone Android         │ ──────────────────────────► │ Ordinateur de dev             │
+│ Android phone             │ ──────────────────────────► │ Development machine           │
 │                           │                             │                               │
-│  codacom                  │   exec: découverte          │  sshd                         │
-│   ├─ UI Compose           │   ──────────────────────►   │   └─ ~/.local/state/opencode/ │
-│   ├─ client SSH (MINA)    │                             │        service.json           │
-│   └─ tunnel direct-tcpip  │   tunnel 127.0.0.1:N ─────►  │  opencode service             │
-│       127.0.0.1:port      │ ◄──── HTTP/SSE ───────────► │   (HTTP sur 127.0.0.1:N)      │
+│  codacom                  │   exec: discovery           │  sshd                         │
+│   ├─ Compose UI           │   ──────────────────────►   │   └─ ~/.local/state/opencode/ │
+│   ├─ SSH client (MINA)    │                             │        service.json           │
+│   └─ direct-tcpip tunnel  │   tunnel 127.0.0.1:N ─────►  │  opencode service             │
+│       127.0.0.1:port      │ ◄──── HTTP/SSE ───────────► │   (HTTP on 127.0.0.1:N)       │
 └───────────────────────────┘                             └───────────────────────────────┘
                                                                      ▲
-                                                                     │ TUI locale
+                                                                     │ local TUI
                                                               ┌──────┴──────┐
                                                               │  opencode   │
                                                               └─────────────┘
 ```
 
-Les deux clients (terminal et téléphone) parlent au **même** service OpenCode :
-les sessions, l'historique et les flux d'événements sont partagés. Rien n'est
-dupliqué, rien n'est répliqué.
+Both clients (terminal and phone) talk to the **same** OpenCode service:
+sessions, history and event streams are shared. Nothing is duplicated, nothing
+is replicated.
 
-## Ce que fait l'application Android
+## What the Android app does
 
-- Connexion SSH par **mot de passe** ou **clé privée** (avec phrase de passe),
-  vers un hôte enregistré (nom, hôte, port, utilisateur).
-- **Découverte automatique** du service OpenCode sur l'hôte distant :
-  port lu depuis `opencode service status`, mot de passe lu depuis
-  `$XDG_STATE_HOME/opencode/service.json` (ou `~/.local/state/opencode/`).
-  Les deux champs restent surchargeables à la main.
-- **Tunnel SSH local** (`direct-tcpip`) vers `127.0.0.1:<port>` : le service
-  OpenCode continue de n'écouter que sur la boucle locale du serveur.
-- **Un onglet par session** : les sessions actives sont ouvertes d'office,
-  les autres se choisissent dans une feuille « Sessions » (recherche par titre
-  ou répertoire, tri actives d'abord).
-- **Conversation en direct** : messages, appels d'outils (entrée/sortie
-  dépliables), réflexion repliée, commandes shell, fin de tour. Les mises à
-  jour arrivent par le flux SSE `/api/event` puis rechargement ciblé.
-- **Envoi de prompts** et **interruption** de l'agent depuis le téléphone.
-- **Photo en pièce jointe** : appareil photo ou galerie, redimensionnée
-  (1024 px, JPEG q78), poussée par SSH dans `~/.cache/codacom/uploads/` sur
-  l'hôte puis envoyée au prompt sous forme `files: [{uri: file://…}]` — le
-  serveur lit le fichier localement et stocke l'image en base64.
-  Les photos reçues s'affichent en vignette dans la conversation.
-- **Demandes d'autorisation** : bandeau avec « Une fois / Toujours / Refuser ».
-- **Questions de l'agent** (formulaires `question`) : champs texte, nombre,
-  booléen, choix simples/multiples, conditions `when`, réponse renvoyée à
-  l'agent.
-- **Nouvelle session** : choix du répertoire de travail à distance (navigation
-  dans l'arborescence via `fs/list`), puis création et ouverture immédiate.
-- **Notifications locales** : fin de tour (réussite, échec, interruption) et
-  demande d'autorisation ou question en attente ; un appui ouvre directement
-  la session concernée.
-- **Reprise de l'espace de travail** : les onglets ouverts et l'onglet actif
-  sont enregistrés par hôte ; au lancement suivant l'app se reconnecte seule et
-  rouvre la même session, même si Android a tué le processus.
-- **Reconnexion automatique** : au retour au premier plan, le tunnel est
-  vérifié (`/api/info`) et rétabli sans perdre les onglets ni l'historique.
-- **Écran maintenu allumé** tant que l'atelier est affiché
-  (`FLAG_KEEP_SCREEN_ON`) : c'est ce qui empêche le tunnel de mourir quand le
-  téléphone est posé sur le bureau.
-- **Aller au dernier message** : un bouton flottant ↓ apparaît dès qu'on
-  remonte dans la conversation, avec une pastille « nouveau message » quand du
-  contenu arrive pendant la lecture.
-- **Historique paginé** : « Charger les messages plus anciens » remonte dans la
-  session par pages de 50 (curseurs de l'API), sans perdre la pagination lors
-  des rafraîchissements.
-- **Police terminal** : JetBrains Mono embarquée (OFL), avec tout le bloc de
-  dessin de boîtes, pour que les diagrammes ASCII et les tableaux restent
-  alignés.
-- **Licence embarquée** : le texte GPL est copié dans les assets de l'APK au
-  build et consultable via **Menu ⋮ → À propos** (et l'icône ⓘ de l'écran
-  d'accueil).
-- **Épinglage de clé d'hôte SSH** (TOFU) : la première empreinte est mémorisée,
-  toute empreinte différente bloque la connexion avec un message explicite.
+- SSH connection with a **password** or a **private key** (with passphrase), to
+  a saved host (name, host, port, user).
+- **Automatic discovery** of the OpenCode service on the remote host: port from
+  `opencode service status`, password from
+  `$XDG_STATE_HOME/opencode/service.json` (or `~/.local/state/opencode/`).
+  Both fields remain overridable by hand.
+- **Local SSH tunnel** (`direct-tcpip`) to `127.0.0.1:<port>`: the OpenCode
+  service keeps listening on the server loopback only.
+- **One tab per session**: active sessions open automatically, the others are
+  picked from a "Sessions" sheet (search by title or directory, active first).
+- **Live conversation**: messages, tool calls (collapsible input/output),
+  collapsed reasoning, shell commands, end of turn. Updates arrive through the
+  SSE stream `/api/event`, followed by a targeted reload.
+- **Sending prompts** and **interrupting** the agent from the phone.
+- **Photo attachments**: camera or gallery, resized (1024 px, JPEG q78), pushed
+  over SSH into `~/.cache/codacom/uploads/` on the host, then sent with the
+  prompt as `files: [{uri: file://…}]` — the server reads the file locally and
+  stores the image as base64. Received photos are shown as thumbnails in the
+  conversation.
+- **Permission requests**: banner with "Once / Always / Reject".
+- **Agent questions** (`question` forms): text, number, boolean, single/multi
+  choice, `when` conditions, answer sent back to the agent.
+- **New session**: pick the remote working directory (tree navigation through
+  `fs/list`), then create and open it immediately.
+- **Local notifications**: end of turn (success, failure, interruption) and
+  pending permission request or question; tapping opens the session directly.
+- **Workspace restore**: open tabs and the selected tab are saved per host; on
+  the next launch the app reconnects by itself and reopens the same session,
+  even if Android killed the process.
+- **Automatic reconnection**: when returning to the foreground the tunnel is
+  checked (`/api/info`) and re-established without losing tabs or history.
+- **Screen kept on** while the workspace is displayed
+  (`FLAG_KEEP_SCREEN_ON`): that is what keeps the tunnel alive when the phone
+  lies on the desk.
+- **Jump to the latest message**: a ↓ floating button appears as soon as you
+  scroll up, with a "new message" badge when content arrives while reading.
+- **Paginated history**: "Load older messages" walks back through the session
+  in pages of 50 (API cursors), without losing pagination on refresh.
+- **Terminal font**: bundled JetBrains Mono (OFL), covering the whole box
+  drawing block, so ASCII diagrams and tables stay aligned.
+- **Embedded licence**: the GPL text is copied into the APK assets at build
+  time and readable through **Menu ⋮ → About** (and the ⓘ icon of the home
+  screen).
+- **SSH host key pinning** (TOFU): the first fingerprint is remembered, any
+  different fingerprint blocks the connection with an explicit message.
 
-## Prérequis côté serveur
+## Server prerequisites
 
-1. Un serveur SSH joignable depuis le téléphone (port 22 par défaut).
-2. OpenCode V2 démarré (`opencode` en TUI, ou `opencode serve`), avec la CLI
-   `opencode` accessible dans le `PATH` du compte utilisé en SSH. C'est elle
-   qui fournit l'URL du service : `opencode service status`.
-3. Un shell POSIX (`sh`, `sed`, `base64`) — le cas de toute distribution Linux
-   courante.
+1. An SSH server reachable from the phone (port 22 by default).
+2. OpenCode V2 running (`opencode` in TUI, or `opencode serve`), with the
+   `opencode` CLI available in the `PATH` of the SSH account. It provides the
+   service URL: `opencode service status`.
+3. A POSIX shell (`sh`, `sed`, `base64`) — true of any common Linux
+   distribution.
 
-Si la CLI n'est pas dans le `PATH` non interactif, l'application essaie aussi
+If the CLI is not in the non-interactive `PATH`, the application also tries
 `~/.opencode/bin/opencode`, `~/.local/bin/opencode`, `/usr/local/bin/opencode`
-et `/usr/bin/opencode`.
+and `/usr/bin/opencode`.
 
-## Clé SSH dédiée pour le téléphone
+## Dedicated SSH key for the phone
 
-Une clé par appareil vaut mieux qu'un mot de passe partagé : elle se révoque
-d'une ligne dans `authorized_keys`.
+One key per device beats a shared password: it can be revoked with a single
+line in `authorized_keys`.
 
 ```sh
-# 1. Générer la paire (ed25519, sans phrase de passe)
+# 1. Generate the pair (ed25519, no passphrase)
 ssh-keygen -t ed25519 -C "codacom-$(hostname)" \
   -f ~/.ssh/codacom_phone_ed25519 -N ""
 
-# 2. Autoriser la clé publique pour le compte visé
+# 2. Authorise the public key for the target account
 cat ~/.ssh/codacom_phone_ed25519.pub >> ~/.ssh/authorized_keys
 chmod 600 ~/.ssh/authorized_keys
 
-# 3. Vérifier avant de la copier sur le téléphone
+# 3. Check it before copying it to the phone
 ssh -i ~/.ssh/codacom_phone_ed25519 -o IdentitiesOnly=yes \
-  vous@127.0.0.1 'echo ok'
+  you@127.0.0.1 'echo ok'
 ```
 
-Sans phrase de passe, **le fichier de clé est le secret** : quiconque le lit
-peut ouvrir un shell sur la machine. À réserver à un hôte non exposé à
-Internet, et à conserver dans le gestionnaire de mots de passe plutôt qu'en
-clair sur le téléphone. L'application en garde de toute façon une copie dans
-son stockage privé (`files/keys/`, chiffrement AES-GCM du Keystore) après
-import : la copie dans `Documents/` peut donc être supprimée.
+Without a passphrase, **the key file is the secret**: anyone who reads it can
+open a shell on the machine. Keep it for a host that is not exposed to the
+Internet, and store it in a password manager rather than in clear text on the
+phone. The application keeps a copy in its private storage (`files/keys/`,
+AES-GCM encryption with a Keystore key) after import, so the copy in
+`Documents/` can be deleted.
 
-Dans l'application : *Hôte → Clé privée → Importer une clé…*. Laisser le champ
-« phrase de passe » vide pour une clé non chiffrée.
+In the app: *Host → Private key → Import a key…*. Leave the passphrase field
+empty for an unencrypted key.
 
-Révoquer l'accès = supprimer la ligne correspondante (le commentaire
-`codacom-…` sert de repère) dans `~/.ssh/authorized_keys`.
+Revoking access means deleting the matching line (the `codacom-…` comment is
+the marker) from `~/.ssh/authorized_keys`.
 
-## Construire et installer
+## Build and install
 
 ```sh
 ./gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-AGP 8.7 a besoin d'un **JDK 21** (JDK 27 n'est pas supporté) : exportez
-`JAVA_HOME=/chemin/vers/jdk-21` avant `./gradlew`. Le SDK Android est trouvé par
-`ANDROID_HOME` ou par un `local.properties` local (`sdk.dir=...`, non versionné).
+AGP 8.7 requires a **JDK 21** (JDK 27 is not supported): export
+`JAVA_HOME=/path/to/jdk-21` before `./gradlew`. The Android SDK is found
+through `ANDROID_HOME` or a local `local.properties` (`sdk.dir=...`, not
+versioned).
 
-Pour une release signée, créer un `keystore.properties` (non versionné) :
+For a signed release, create a `keystore.properties` (not versioned):
 
 ```properties
-storeFile=/chemin/vers/codacom.jks
+storeFile=/path/to/codacom.jks
 storePassword=...
 keyAlias=codacom
 keyPassword=...
 ```
 
-puis `./gradlew :app:assembleRelease`. Sans ce fichier, la variante release
-n'est pas signée (elle reste installable en debug).
+then `./gradlew :app:assembleRelease`. Without that file the release variant is
+unsigned (it stays installable in debug).
 
-Tests unitaires (analyseur SSE, découverte, modèles JSON) :
+Unit tests (SSE parser, discovery, JSON models):
 
 ```sh
 ./gradlew :app:testDebugUnitTest
 ```
 
-Test d'intégration sur l'appareil (SSH + tunnel + API + SSE + Keystore) :
-il se saute tout seul si le serveur SSH de test n'écoute pas.
+On-device integration test (SSH + tunnel + API + SSE + Keystore): it skips
+itself when the test SSH server is not listening.
 
 ```sh
-# Fixture : serveur SSH local sur 127.0.0.1:2222, mot de passe « codacom »,
-# forwarding autorisé (voir app/src/androidTest/.../StackTest.kt).
+# Fixture: local SSH server on 127.0.0.1:2222, password "codacom",
+# forwarding allowed (see app/src/androidTest/.../StackTest.kt).
 adb reverse tcp:2222 tcp:2222
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-## Utilisation
+## Usage
 
-1. **Hôte** → renseigner nom, hôte/IP, utilisateur, port SSH, mode
-   d'authentification.
-   - Mot de passe : saisi une fois, stocké chiffré.
-   - Clé privée : bouton « Importer une clé… » (PEM/OpenSSH), phrase de passe
-     éventuelle.
-2. **Se connecter** : l'app se connecte, découvre OpenCode, ouvre le tunnel et
-   affiche l'hôte et la version du service.
-3. Les sessions en cours s'ouvrent en onglets. Le bouton **+** ouvre la liste
-   complète.
-4. Écrire dans le champ du bas, envoyer. Le bouton carré interrompt l'agent.
-5. Menu **⋮** : oublier la clé d'hôte SSH (ré-épinglage) ou se déconnecter.
+1. **Host** → fill in name, host/IP, user, SSH port, authentication mode.
+   - Password: entered once, stored encrypted.
+   - Private key: "Import a key…" button (PEM/OpenSSH), optional passphrase.
+2. **Connect**: the app connects, discovers OpenCode, opens the tunnel and
+   shows the host and the service version.
+3. Running sessions open as tabs. The **+** button opens the full list.
+4. Type in the bottom field, send. The square button interrupts the agent.
+5. **⋮** menu: forget the SSH host key (re-pinning) or disconnect.
 
-## Sécurité
+## Security
 
-| Donnée | Traitement |
+| Data | Handling |
 |---|---|
-| Mot de passe SSH, phrase de passe, mot de passe OpenCode | chiffrés AES-256-GCM avec une clé du **Keystore Android**, stockés dans les préférences privées de l'app |
-| Clé privée importée | fichier dans le stockage privé de l'app (`files/keys/`), permissions restreintes |
-| Trafic HTTP OpenCode | jamais exposé : uniquement via le tunnel SSH, sur `127.0.0.1` (le fichier `network_security_config.xml` n'autorise le clair que pour la boucle locale) |
-| Clé d'hôte SSH | empreinte SHA-256 épinglée au premier contact (TOFU), refus en cas de changement |
-| Sauvegarde Android | désactivée (`allowBackup=false`) |
+| SSH password, key passphrase, OpenCode password | AES-256-GCM encrypted with an **Android Keystore** key, stored in the app private preferences |
+| Imported private key | file in the app private storage (`files/keys/`), restricted permissions |
+| OpenCode HTTP traffic | never exposed: only through the SSH tunnel, on `127.0.0.1` (`network_security_config.xml` only allows cleartext for loopback) |
+| SSH host key | SHA-256 fingerprint pinned on first contact (TOFU), refused on change |
+| Android backup | disabled (`allowBackup=false`) |
 
-Le mot de passe OpenCode n'est **pas** stocké : il est relu à chaque connexion.
-Limite connue : le chiffrement protège les secrets au repos, pas contre un
-appareil rooté ou déverrouillé.
+The OpenCode password is **not** stored: it is read again on every connection.
+Known limitation: encryption protects secrets at rest, not against a rooted or
+unlocked device.
 
-## Architecture du code
+## Code architecture
 
 ```
 app/src/main/java/dev/codacom/
-├── MainActivity.kt          point d'entrée Compose, deep link des notifications
+├── MainActivity.kt          Compose entry point, notification deep link
 ├── api/
-│   ├── Models.kt            DTO minimalistes (sessions, messages, permissions, événements)
-│   ├── SseParser.kt         analyseur text/event-stream incrémental
-│   └── OpenCodeClient.kt    HTTP + SSE sur le port du tunnel
-├── notif/Notifier.kt        canaux, notifications, PendingIntent vers la session
+│   ├── Models.kt            minimal DTOs (sessions, messages, permissions, events)
+│   ├── SseParser.kt         incremental text/event-stream parser
+│   └── OpenCodeClient.kt    HTTP + SSE on the tunnel port
+├── notif/Notifier.kt        channels, notifications, PendingIntent to the session
 ├── data/
-│   ├── Profile.kt           hôte + brouillon d'édition
-│   ├── ProfileStore.kt      préférences, clés importées, empreintes d'hôtes
-│   └── SecretStore.kt       chiffrement Keystore AES/GCM
+│   ├── Profile.kt           host + editing draft
+│   ├── ProfileStore.kt      preferences, imported keys, host fingerprints
+│   └── SecretStore.kt       Keystore AES/GCM encryption
 ├── ssh/
-│   ├── SshTunnel.kt         session MINA SSHD, exec, tunneling direct-tcpip, TOFU
-│   └── Discovery.kt         script POSIX de découverte port + mot de passe
+│   ├── SshTunnel.kt         MINA SSHD session, exec, direct-tcpip tunneling, TOFU
+│   └── Discovery.kt         POSIX script to discover port + password
 └── ui/
-    ├── AppViewModel.kt      machine à états connexion / onglets / messages
-    ├── CodacomApp.kt        aiguillage écran de connexion ↔ espace de travail
-    ├── Format.kt            chemins courts, temps relatif, résumés d'outils
-    ├── Images.kt                     décodage d'images échantillonné (aperçus)
+    ├── AppViewModel.kt      connection / tabs / messages state machine
+    ├── CodacomApp.kt        routes between connection screen and workspace
+    ├── Format.kt            short paths, relative time, tool summaries
+    ├── Images.kt                     sampled image decoding (previews)
     ├── components/Messages.kt
-    ├── components/Forms.kt           rendu et envoi des formulaires
+    ├── components/Forms.kt           form rendering and submission
     ├── screens/ConnectScreen.kt
-    ├── screens/DirectoryBrowser.kt   choix du répertoire d'une nouvelle session
+    ├── screens/DirectoryBrowser.kt   working directory picker for a new session
     ├── screens/WorkspaceScreen.kt
     └── theme/Theme.kt
 ```
 
-## API OpenCode utilisée
+## OpenCode API used
 
-| Méthode | Chemin | Usage |
+| Method | Path | Purpose |
 |---|---|---|
-| GET | `/api/info` | vérifier l'authentification, version |
-| GET | `/api/session?parentID=null` | sessions récentes (les sous-agents sont filtrés) |
-| GET | `/api/session/active` | sessions en cours d'exécution |
-| GET | `/api/session/{id}/message` | historique |
-| POST | `/api/session/{id}/prompt` | envoyer un message |
-| POST | `/api/session/{id}/interrupt` | arrêter l'agent |
-| GET | `/api/permission/request` | autorisations en attente |
-| POST | `/api/session/{id}/permission/{rid}/reply` | répondre (`once`/`always`/`reject`) |
-| GET | `/api/event` | flux SSE |
+| GET | `/api/info` | check authentication, version |
+| GET | `/api/session?parentID=null` | recent sessions (sub-agents are filtered out) |
+| GET | `/api/session/active` | sessions currently running |
+| GET | `/api/session/{id}/message` | history |
+| POST | `/api/session/{id}/prompt` | send a message |
+| POST | `/api/session/{id}/interrupt` | stop the agent |
+| GET | `/api/permission/request` | pending permissions |
+| POST | `/api/session/{id}/permission/{rid}/reply` | answer (`once`/`always`/`reject`) |
+| GET | `/api/event` | SSE stream |
 
-L'authentification est *Basic* (`opencode:<mot de passe du service>`), et le
-répertoire de travail est transmis par l'en-tête `x-opencode-directory`
-(encodé URL), comme le fait le client officiel.
+Authentication is *Basic* (`opencode:<service password>`), and the working
+directory is sent through the `x-opencode-directory` header (URL-encoded), as
+the official client does.
 
 ## Notifications
 
-Deux canaux, créés au démarrage :
+Two channels, created at startup:
 
-| Canal | Importance | Déclencheur |
+| Channel | Importance | Trigger |
 |---|---|---|
-| Fins de tour | basse | `session.execution.succeeded/failed/interrupted` |
-| Autorisations et questions | haute (vibration) | `permission.asked`, `form.created` |
+| Turn endings | low | `session.execution.succeeded/failed/interrupted` |
+| Permissions and questions | high (vibration) | `permission.asked`, `form.created` |
 
-Règles : seules les sessions racines notifient (pas les sous-agents), et rien
-n'est affiché si la session concernée est déjà à l'écran. Un appui sur la
-notification amène directement sur l'onglet de la session (extra
-`dev.codacom.extra.SESSION_ID`, activité `singleTop`). Android 13+ demande la
-permission `POST_NOTIFICATIONS` au premier lancement.
+Rules: only root sessions notify (not sub-agents), and nothing is shown when
+the session is already on screen. Tapping a notification opens the session tab
+directly (`dev.codacom.extra.SESSION_ID` extra, `singleTop` activity). Android
+13+ asks for the `POST_NOTIFICATIONS` permission on first launch.
 
-## Limites assumées (v1)
+## Accepted limitations (v1)
 
-- Rendu Markdown partiel : les blocs de code sont reconnus, le reste est
-  affiché en texte sélectionnable. Seules les images sont prises en charge
-  comme pièces jointes (pas de PDF ni de fichiers arbitraires).
-- Les images sont stockées **en base64 dans chaque message** par le serveur :
-  l'historique est donc limité aux 40 derniers messages et rafraîchi au plus
-  toutes les 600 ms pour ne pas saturer le tunnel.
-- L'appareil photo est celui du système (pas d'aperçu intégré, pas de
-  permission `CAMERA` nécessaire : un `FileProvider` partage le fichier).
-- Pas de terminal PTY.
-- Pas de service de premier plan : si Android tue le processus, le tunnel tombe
-  et la reconnexion se fait au retour au premier plan (pas en arrière-plan).
-- Le formulaire affiché est celui de l'onglet courant ; les autres sessions
-  signalent leur question par une notification.
-- `gradle.properties` et `local.properties` sont propres à cette machine.
+- Partial Markdown rendering: code blocks are recognised, the rest is shown as
+  selectable text. Only images are supported as attachments (no PDF, no
+  arbitrary files).
+- Images are stored **as base64 in every message** by the server: history is
+  therefore limited to the last 40 messages and refreshed at most every 600 ms
+  to avoid saturating the tunnel.
+- The camera is the system one (no built-in preview, no `CAMERA` permission
+  needed: a `FileProvider` shares the file).
+- No PTY terminal.
+- No foreground service: if Android kills the process the tunnel drops, and
+  reconnection happens when the app returns to the foreground (not in the
+  background).
+- The form shown is the one of the current tab; other sessions signal their
+  question through a notification.
+- `gradle.properties` and `local.properties` are specific to this machine.
 
-## Prochaines étapes
+## Next steps
 
-1. Captures d'écran neutres pour la fiche de store (`phoneScreenshots/`).
-2. Service de premier plan pour garder le tunnel vivant et notifier en
-   arrière-plan.
-3. Aperçu du dernier message dans la notification.
-4. Traductions supplémentaires (`values-de`, `values-es`, …) : le catalogue
-   complet est déjà isolé dans `values/strings.xml`.
+1. Foreground service to keep the tunnel alive and notify in the background.
+2. Last-message preview in the notification.
+3. Additional translations (`values-de`, `values-es`, …): the whole catalogue
+   is already isolated in `values/strings.xml`.
+4. Open the fdroiddata merge request (recipe ready, build verified).
 
 ## Licence
 
-codacom est distribué sous **GNU GPL v3.0 ou ultérieure** (voir `LICENSE`).
-Les composants tiers et leurs licences sont listés dans `THIRD-PARTY.md` ; la
-police embarquée (JetBrains Mono) reste sous SIL OFL 1.1.
+codacom is distributed under the **GNU GPL v3.0 or later** (see `LICENSE`).
+Third-party components and their licences are listed in `THIRD-PARTY.md`; the
+bundled font (JetBrains Mono) stays under SIL OFL 1.1.
 
 ## Publication
 
-### Dépôts
+### Repositories
 
-| Remote | URL | Rôle |
+| Remote | URL | Role |
 |---|---|---|
-| `origin` | <https://github.com/zx97/codacom> | dépôt de référence (F-Droid pointe ici) |
-| `gitlab` | <https://gitlab.com/zx97/codacom> | miroir |
+| `origin` | <https://github.com/zx97/codacom> | reference repository (F-Droid points here) |
+| `gitlab` | <https://gitlab.com/zx97/codacom> | mirror |
 
-Une release se pousse sur les deux :
+A release is pushed to both:
 
 ```sh
 git push origin main --tags && git push gitlab main --tags
@@ -312,51 +302,50 @@ git push origin main --tags && git push gitlab main --tags
 
 ### Android — F-Droid
 
-| Élément | État |
+| Item | Status |
 |---|---|
-| Interface bilingue (`values/` français, `values-en/` anglais) | ✅ 162 chaînes, sélecteur de langue par application (`localeConfig`, Android 13+) |
-| Métadonnées `fastlane/metadata/android/{en-US,fr-FR}/` | ✅ |
-| Recette de build `fdroid/dev.codacom.yml` (URL + hash v0.1.0) | ✅ |
-| Build type F-Droid vérifié (sans `local.properties`, `ANDROID_HOME` seul) | ✅ produit `app-release-unsigned.apk` |
-| `./gradlew :app:lintDebug` | ✅ 0 erreur |
-| Dépôt Git public + tag | ✅ <https://github.com/zx97/codacom> (`v0.1.0`) |
-| Captures d'écran neutres (`images/phoneScreenshots/`, 3 × FR/EN) | ✅ |
+| English by default (`values/`), French translation (`values-fr/`) | ✅ 163 strings, per-app language picker (`localeConfig`, Android 13+) |
+| `fastlane/metadata/android/{en-US,fr-FR}/` | ✅ |
+| Build recipe `fdroid/dev.codacom.yml` (URL + v0.1.0 hash) | ✅ |
+| F-Droid-style build verified (no `local.properties`, `ANDROID_HOME` only) | ✅ produces `app-release-unsigned.apk` |
+| `./gradlew :app:lintDebug` | ✅ 0 errors |
+| Public Git repository + tag | ✅ <https://github.com/zx97/codacom> (`v0.1.0`) |
+| Neutral screenshots (`images/phoneScreenshots/`, 3 × FR/EN) | ✅ |
 
-F-Droid compile et signe lui-même : aucune clé de signature à fournir. La
-recette exige un **hash de commit complet** (pas un nom de tag) et l'URL réelle
-du dépôt ; les étapes et la commande `fdroid build dev.codacom:1` sont dans
+F-Droid builds and signs the app itself: no signing key has to be provided. The
+recipe requires a **full commit hash** (never a tag name) and the real
+repository URL; the steps and the `fdroid build dev.codacom:1` command are in
 `fdroid/README.md`.
 
 ```mermaid
 flowchart LR
-    A[values/strings.xml<br/>français] --> B[values-en/strings.xml<br/>anglais]
-    B --> C[assembleRelease]
+    A[values/strings.xml<br/>English default] --> C[assembleRelease]
+    B[values-fr/strings.xml<br/>French] --> C
     C --> D[app-release-unsigned.apk]
-    D --> E[f-droid signe et publie]
+    D --> E[f-droid signs and publishes]
 ```
 
 ### Sailfish OS — RPM, Chum/OBS, Harbour
 
-| Voie | Ce qu'il faut | Commande |
+| Route | What it needs | Command |
 |---|---|---|
-| Release Git (immédiat) | rien de plus qu'un dépôt public | `sailfish/packaging/build-release-rpm.sh` |
-| Chum / Sailfish OBS | compte OBS (forum, `@lbt`) | `sailfish/packaging/obs/make-obs-package.sh` |
-| Harbour (store Jolla) | compte développeur + QA | spec déjà conforme, à valider |
+| Git release (immediate) | nothing beyond a public repository | `sailfish/packaging/build-release-rpm.sh` |
+| Chum / Sailfish OBS | OBS account (forum, `@lbt`) | `sailfish/packaging/obs/make-obs-package.sh` |
+| Harbour (Jolla store) | developer account + QA | spec already compliant, to be validated |
 
-Le RPM de release se fabrique à partir des artefacts croisés et s'installe sur
-l'appareil avec `pkcon install-local --allow-untrusted` (ou
-`devel-su rpm -Uvh`). Chum compile depuis les sources : le script produit le
-spec et l'archive `codacom-<version>.tar.gz` prêts pour `osc`.
+The release RPM is built from the cross-compiled artefacts and installed on the
+device with `pkcon install-local --allow-untrusted` (or `devel-su rpm -Uvh`).
+Chum builds from source: the script produces the spec and the
+`codacom-<version>.tar.gz` archive ready for `osc`.
 
-Détails, schéma du flux et liste de contrôle :
-`sailfish/README.md#paquet-rpm-et-publication`.
+Details, flow diagram and checklist:
+`sailfish/README.md#rpm-package-and-publication`.
 
 ```mermaid
 flowchart LR
-    SRC[dépôt Git public + tag] --> A[Android: Gradle + fastlane → F-Droid]
-    SRC --> B[Sailfish: build aarch64]
-    B --> C[RPM de release<br/>GitHub/GitLab]
-    B --> D[paquet source OBS<br/>Chum]
+    SRC[public Git repository + tag] --> A[Android: Gradle + fastlane → F-Droid]
+    SRC --> B[Sailfish: aarch64 build]
+    B --> C[release RPM<br/>GitHub/GitLab]
+    B --> D[OBS source package<br/>Chum]
     D --> E[sailfishos:chum:testing]
 ```
-

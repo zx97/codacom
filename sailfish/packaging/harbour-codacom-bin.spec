@@ -27,10 +27,10 @@ Requires:       sailfishsilica-qt5 >= 0.10.9
 Requires:       openssh-clients
 
 %description
-Connexion SSH à un ordinateur de développement, découverte du service
-OpenCode V2 et un onglet par session : conversation, autorisations,
-formulaires, photos et notifications. Le texte de la GPL est embarqué dans
-le binaire (`harbour-codacom --licence`).
+SSH connection to a development machine, discovery of the OpenCode V2 service,
+and one tab per session: conversation, permissions, forms, photos and
+notifications. The GPL text is embedded in the binary
+(`harbour-codacom --licence`).
 
 %prep
 %setup -q
@@ -51,4 +51,4 @@ cp -a usr %{buildroot}/
 
 %changelog
 * Wed Nov 25 2026 codacom contributors <codacom@example.org> - 0.1.0-1
-- Première version : SSH, découverte opencode, sessions, chat, pièces jointes.
+- First version: SSH, opencode discovery, sessions, chat, attachments.

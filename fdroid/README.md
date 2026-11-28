@@ -1,73 +1,70 @@
-# Publication F-Droid
+# F-Droid publication
 
-La recette prête à déposer dans `fdroiddata` est `dev.codacom.yml`. Elle décrit
-un build Gradle depuis les sources, sans binaire préembarqué : F-Droid compile
-et signe lui-même.
+The recipe ready to submit to `fdroiddata` is `dev.codacom.yml`. It describes a
+Gradle build from source, with no prebuilt binary: F-Droid compiles and signs
+the APK itself.
 
-## Ce qui est déjà en place
+## What is already in place
 
-| Élément | Fichier |
+| Item | File |
 |---|---|
-| Recette de build | `fdroid/dev.codacom.yml` |
-| Métadonnées de fiche (titre, descriptions, changelog FR/EN) | `fastlane/metadata/android/{en-US,fr-FR}/` |
-| Licence GPL-3.0-or-later | `LICENSE`, embarquée dans l'APK via `assets/LICENSE` |
-| Wrapper Gradle versionné | `gradle/wrapper/` |
-| Dépôt public + tag `v0.1.0` | <https://github.com/zx97/codacom> |
-| Captures d'écran FR/EN | `fastlane/metadata/android/*/images/phoneScreenshots/` |
-| Build reproductible sans `local.properties` | vérifié : `ANDROID_HOME` suffit |
-| Sortie attendue par F-Droid | `app/build/outputs/apk/release/app-release-unsigned.apk` |
+| Build recipe | `fdroid/dev.codacom.yml` |
+| Store metadata (title, descriptions, changelog) | `fastlane/metadata/android/en-US/` (French in `fr-FR/`) |
+| GPL-3.0-or-later licence | `LICENSE`, embedded in the APK as `assets/LICENSE` |
+| Versioned Gradle wrapper | `gradle/wrapper/` |
+| Public repository + tag `v0.1.0` | <https://github.com/zx97/codacom> |
+| Neutral screenshots | `fastlane/metadata/android/*/images/phoneScreenshots/` |
+| Reproducible build without `local.properties` | verified: `ANDROID_HOME` is enough |
+| Output expected by F-Droid | `app/build/outputs/apk/release/app-release-unsigned.apk` |
 
-## Ce qui reste à faire (côté mainteneur)
+## Remaining steps (maintainer side)
 
 ```mermaid
 flowchart LR
-    A[dépôt Git public] --> B[tag v0.1.0]
-    B --> C[captures d'écran neutres]
-    C --> D[remplacer les URL et le hash dans la recette]
-    D --> E[fork fdroiddata]
-    E --> F[fdroid lint + fdroid build local]
-    F --> G[merge request]
-    G --> H[F-Droid signe et publie]
+    A[fork fdroiddata] --> B[add metadata/dev.codacom.yml]
+    B --> C[fdroid lint]
+    C --> D[commit + push branch]
+    D --> E[merge request]
+    E --> F[F-Droid signs and publishes]
 ```
 
-1. **Publier le dépôt** (GitHub, GitLab, Codeberg…) et pousser un tag `v0.1.0`.
-   F-Droid n'accepte pas de tag comme `commit:` : il faut le hash complet,
-   qui se récupère avec `git rev-parse 'v0.1.0^{commit}'`.
-2. **URL déjà renseignée** : `https://github.com/zx97/codacom`.
-3. **Captures d'écran** : déjà présentes, 3 par langue dans
-   `fastlane/metadata/android/{en-US,fr-FR}/images/phoneScreenshots/`
-   (profil neutre `dev@example.com`, 1080×2400, sans canal alpha).
-4. **Soumettre** :
+The repository, the tag, the URL and the commit hash are already set, so the
+work is reduced to one merge request:
 
 ```sh
 git clone https://gitlab.com/fdroid/fdroiddata.git
 cp fdroid/dev.codacom.yml fdroiddata/metadata/dev.codacom.yml
 cd fdroiddata
-fdroid lint dev.codacom          # vérifie la recette
-fdroid build dev.codacom:1       # build local, même commande que la ferme
+fdroid lint dev.codacom          # checks the recipe
+fdroid build dev.codacom:1       # full local build, same command as the farm
 git checkout -b dev.codacom
 git add metadata/dev.codacom.yml
 git commit -m "New app: dev.codacom"
-# puis merge request vers fdroid/fdroiddata
+# then open a merge request against fdroid/fdroiddata
 ```
 
-## Mises à jour suivantes
+F-Droid requires the **full commit hash** in `commit:`, never a tag name:
 
-`AutoUpdateMode: Version` et `UpdateCheckMode: Tags` avec `UpdateCheckData`
-permettent à F-Droid de proposer automatiquement chaque nouveau tag, en lisant
-`versionCode`/`versionName` dans `app/build.gradle.kts`. Il faut donc :
+```sh
+git rev-parse 'v0.1.0^{commit}'
+```
 
-- incrémenter `versionCode` à **chaque** version (F-Droid refuse deux APK au
-  même code) ;
-- garder le même schéma de tag (`v0.1.0`, `v0.2.0`, …) ;
-- ajouter le changelog `fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt`.
+## Subsequent releases
 
-## Notes pour la revue
+`AutoUpdateMode: Version` and `UpdateCheckMode: Tags` with `UpdateCheckData`
+let F-Droid propose every new tag automatically, reading `versionCode` and
+`versionName` from `app/build.gradle.kts`. That implies:
 
-- `minSdk 26`, `targetSdk 35`, aucune bibliothèque propriétaire.
-- `INTERNET` et `POST_NOTIFICATIONS` seulement ; l'application ne contacte que
-  le serveur SSH configuré par l'utilisateur, via son propre tunnel.
-- Aucun AntiFeature (pas de pistage, pas de réseau publicitaire, pas de
-  dépendance non libre).
-- `sailfish/` est le client Sailfish OS du même dépôt : F-Droid ne le compile
-  pas, et il ne contient aucun binaire versionné.
+- incrementing `versionCode` on **every** release (F-Droid refuses two APKs
+  with the same code);
+- keeping the same tag scheme (`v0.1.0`, `v0.2.0`, …);
+- adding `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
+
+## Notes for the review
+
+- `minSdk 26`, `targetSdk 35`, no proprietary library.
+- Only `INTERNET` and `POST_NOTIFICATIONS`; the app talks solely to the SSH host
+  configured by the user, through its own tunnel.
+- No anti-feature (no tracking, no advertising network, no non-free dependency).
+- `sailfish/` is the Sailfish OS client in the same repository: F-Droid does not
+  build it, and it contains no versioned binary.
