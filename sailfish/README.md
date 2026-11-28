@@ -212,11 +212,11 @@ Ensuite :
 ### Harbour (store Jolla)
 
 `rpm/harbour-codacom.spec` respecte les conventions Harbour (nom `harbour-*`,
-`%qmake5`, `desktop-file-install`, `%license`) et Sailjail se limite à
-`Permissions=Internet`. Deux points restent à trancher avec la QA Jolla :
+`%qmake5`, `desktop-file-install`, `%license`). Deux points restent à trancher
+avec la QA Jolla :
 
 - l'appel à `ssh`/`ssh-keygen` par `QProcess` n'est pas une API Sailfish
-  standard, même si Sailjail l'autorise ;
+  standard, et il impose `Sandboxing=Disabled` (voir Sécurité) ;
 - il faut un compte développeur Harbour et le RPM construit par OBS pour la
   cible du store.
 
@@ -241,17 +241,21 @@ Ensuite :
   par la découverte (`service.json`). Le champ de saisie manuelle a été retiré.
 - Le service opencode reste sur la boucle locale du serveur ; il n'est joignable
   que par le tunnel.
-- L'app tourne dans le bac à sable Sailjail avec `[X-Sailjail]
-  Permissions=Internet` (une autorisation est demandée au premier lancement).
-  L'exécution de `ssh`/`ssh-keygen` et l'accès au trousseau de clés privé de
-  l'app sont autorisés ; il n'y a **pas** de `Sandboxing=Disabled`.
+- Sailjail est **désactivé** (`[X-Sailjail] Sandboxing=Disabled`) : le
+  transport SSH repose sur les binaires `ssh` et `ssh-keygen`, que le
+  `private-bin` de Sailjail ne rend pas visibles dans le bac à sable (seul le
+  binaire de l'app y figure). Sans cette exception, l'app démarre mais ne peut
+  pas se connecter. La permission `Internet` reste déclarée pour la fiche de
+  store. Conséquence : Harbour peut signaler l'app comme non isolée ; un
+  transport SSH en bibliothèque (libssh) serait nécessaire pour rentrer dans
+  le bac à sable.
 
 ## Architecture
 
 ```
 sailfish/
 ├── harbour-codacom.pro      qmake + sailfishapp
-├── harbour-codacom.desktop  entrée de menu + Sailjail (Internet)
+├── harbour-codacom.desktop  entrée de menu ; Sailjail désactivé (ssh externe)
 ├── icons/{86,108,128,172,256}x*/
 ├── fonts/                   JetBrains Mono (OFL) embarquée en ressources
 ├── translations/            source FR + harbour-codacom-en.ts/.qm

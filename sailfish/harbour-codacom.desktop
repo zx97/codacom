@@ -7,7 +7,12 @@ Exec=/usr/bin/harbour-codacom
 X-Nemo-Application-Type=silica-qt5
 X-Nemo-Single-Instance=true
 
+# The app spawns `ssh` and `ssh-keygen`; Sailjail's private-bin would expose
+# neither (only the app binary), so the SSH transport cannot work inside the
+# sandbox. Sailjail is therefore opted out; the Internet permission stays
+# declared for the store metadata.
 [X-Sailjail]
+Sandboxing=Disabled
 Permissions=Internet
 OrganizationName=harbour-codacom
 ApplicationName=harbour-codacom
