@@ -14,7 +14,7 @@ Categories:
 License: GPL-3.0-or-later
 SourceCode: https://github.com/zx97/codacom
 IssueTracker: https://github.com/zx97/codacom/issues
-Changelog: https://github.com/zx97/codacom/tree/HEAD/fastlane/metadata/android/en-US/changelogs
+Changelog: https://github.com/zx97/codacom/blob/HEAD/CHANGELOG.md
 
 AutoName: codacom
 
