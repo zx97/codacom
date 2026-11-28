@@ -1,0 +1,37 @@
+# F-Droid build recipe for dev.codacom.
+#
+# Copy this file to metadata/dev.codacom.yml in an fdroiddata checkout:
+#
+#   git clone https://gitlab.com/fdroid/fdroiddata.git
+#   cp fdroid/dev.codacom.yml fdroiddata/metadata/dev.codacom.yml
+#
+# Placeholders to replace before submitting:
+#   - every https://example.org/codacom URL (source, issues, changelog)
+#   - the commit hash: F-Droid requires the full hash, never a tag name:
+#       git rev-parse 'v0.1.0^{commit}'
+
+Categories:
+  - Development
+License: GPL-3.0-or-later
+SourceCode: https://example.org/codacom
+IssueTracker: https://example.org/codacom/issues
+Changelog: https://example.org/codacom/tree/HEAD/fastlane/metadata/android/en-US/changelogs
+
+AutoName: codacom
+
+RepoType: git
+Repo: https://example.org/codacom.git
+
+Builds:
+  - versionName: 0.1.0
+    versionCode: 1
+    commit: REPLACE_WITH_FULL_COMMIT_HASH
+    gradle:
+      - yes
+    output: app/build/outputs/apk/release/app-release-unsigned.apk
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+UpdateCheckData: app/build.gradle.kts|versionCode = (\d+)|.|versionName = "([0-9.]+)"
+CurrentVersion: 0.1.0
+CurrentVersionCode: 1

@@ -1,0 +1,2 @@
+First release: SSH sessions, chat, permissions, forms, photo attachments,
+notifications, session tabs and restore.

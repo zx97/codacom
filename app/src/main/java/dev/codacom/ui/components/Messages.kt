@@ -1,0 +1,517 @@
+package dev.codacom.ui.components
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Terminal
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import android.annotation.SuppressLint
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import androidx.compose.ui.unit.sp
+import dev.codacom.R
+import dev.codacom.api.Message
+import dev.codacom.api.Part
+import dev.codacom.ui.timeAgo
+import dev.codacom.ui.toolOutput
+import dev.codacom.ui.toolSummary
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+
+private val prettyJson = Json { prettyPrint = true }
+
+/**
+ * Bundled terminal font: JetBrains Mono has the whole box-drawing and block
+ * ranges, so ASCII diagrams and tables keep their alignment. Letter spacing is
+ * forced to zero, otherwise the Material styles add tracking and break columns.
+ */
+private val Mono = FontFamily(Font(R.font.jetbrains_mono))
+
+private fun mono(style: TextStyle): TextStyle = style.copy(fontFamily = Mono, letterSpacing = 0.sp)
+
+@Composable
+fun MessageList(
+    messages: List<Message>,
+    running: Boolean,
+    sessionId: String,
+    activity: String? = null,
+    hasOlder: Boolean = false,
+    onLoadOlder: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    var initialScrollDone by remember(sessionId) { mutableStateOf(false) }
+    var hasUnread by remember(sessionId) { mutableStateOf(false) }
+
+    val atBottom by remember {
+        derivedStateOf {
+            val info = listState.layoutInfo
+            val last = info.visibleItemsInfo.lastOrNull()
+            info.totalItemsCount == 0 || last == null || last.index >= info.totalItemsCount - 2
+        }
+    }
+
+    val stamp = messages.lastOrNull()?.let { last ->
+        "${last.id}:${last.content.size}:${last.content.sumOf { it.text?.length ?: 0 }}"
+    } ?: ""
+    val olderOffset = if (hasOlder) 1 else 0
+    val lastRow = olderOffset + if (running) messages.size else messages.lastIndex
+
+    LaunchedEffect(stamp, messages.size, running) {
+        if (messages.isEmpty()) return@LaunchedEffect
+        when {
+            !initialScrollDone -> {
+                listState.scrollToItem(lastRow)
+                initialScrollDone = true
+                hasUnread = false
+            }
+
+            atBottom -> {
+                listState.scrollToItem(lastRow)
+                hasUnread = false
+            }
+
+            else -> hasUnread = true
+        }
+    }
+
+    LaunchedEffect(atBottom) {
+        if (atBottom) hasUnread = false
+    }
+
+    Box(modifier.fillMaxWidth()) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(12.dp, 8.dp, 12.dp, 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (hasOlder) {
+                item(key = "older") {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                        TextButton(onClick = onLoadOlder) {
+                            Text(stringResource(R.string.load_older))
+                        }
+                    }
+                }
+            }
+            items(messages, key = { it.id }) { message -> MessageItem(message) }
+            if (running) {
+                item(key = "running") {
+                    Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            activity ?: stringResource(R.string.agent_working),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+
+        if (!atBottom && messages.isNotEmpty()) {
+            Column(
+                Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 8.dp),
+                horizontalAlignment = Alignment.End,
+            ) {
+                if (hasUnread) {
+                    Text(
+                        stringResource(R.string.new_message),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
+                BadgedBox(badge = { if (hasUnread) Badge() }) {
+                    SmallFloatingActionButton(
+                        onClick = {
+                            scope.launch {
+                                listState.animateScrollToItem(lastRow)
+                                hasUnread = false
+                            }
+                        },
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    ) {
+                        Icon(Icons.Default.ArrowDownward, contentDescription = stringResource(R.string.jump_to_latest))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MessageItem(message: Message) {
+    when (message.type) {
+        "user" -> UserMessage(message)
+        "assistant" -> AssistantMessage(message)
+        "shell" -> ShellMessage(message)
+        "idle" -> IdleMessage(message)
+        "system", "compaction", "skill", "synthetic", "agent-switched", "model-switched", "location-switched" ->
+            MetaMessage(message)
+        else -> MetaMessage(message)
+    }
+}
+
+@Composable
+private fun UserMessage(message: Message) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        Surface(
+            color = MaterialTheme.colorScheme.primaryContainer,
+            shape = RoundedCornerShape(16.dp, 16.dp, 4.dp, 16.dp),
+            modifier = Modifier.fillMaxWidth(0.9f),
+        ) {
+            Column(Modifier.padding(12.dp)) {
+                if (message.files.isNotEmpty()) {
+                    message.files.forEach { attachment ->
+                        val data = attachment.data
+                        if (attachment.mime?.startsWith("image/") == true && !data.isNullOrBlank()) {
+                            AttachmentThumb(
+                                data = data,
+                                key = message.id + ":" + (attachment.name ?: ""),
+                            )
+                            Spacer(Modifier.height(6.dp))
+                        }
+                    }
+                }
+                if (message.text.orEmpty().isNotBlank()) {
+                    SelectionContainer {
+                        Text(message.text.orEmpty(), style = mono(MaterialTheme.typography.bodyMedium))
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    timeAgo(LocalContext.current, message.time.created),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+                    modifier = Modifier.align(Alignment.End),
+                )
+            }
+        }
+    }
+}
+
+@SuppressLint("ProduceStateDoesNotAssignValue")
+@Composable
+private fun AttachmentThumb(data: String, key: String, modifier: Modifier = Modifier) {
+    val bitmap by produceState<android.graphics.Bitmap?>(null, key) {
+        value = withContext(Dispatchers.Default) { dev.codacom.ui.decodeBase64Image(data, 900) }
+    }
+    bitmap?.let {
+        Image(
+            bitmap = it.asImageBitmap(),
+            contentDescription = null,
+            modifier = modifier
+                .fillMaxWidth()
+                .heightIn(max = 260.dp)
+                .clip(RoundedCornerShape(10.dp)),
+            contentScale = ContentScale.Fit,
+        )
+    }
+}
+
+@Composable
+private fun AssistantMessage(message: Message) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        message.content.forEachIndexed { index, part ->
+            when (part.type) {
+                "text" -> RichText(part.text.orEmpty())
+                "reasoning" -> ReasoningBlock(part, "reasoning-$index")
+                "tool" -> ToolCard(part)
+                else -> part.text?.let { RichText(it) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReasoningBlock(part: Part, key: String) {
+    var expanded by rememberSaveable(key) { mutableStateOf(false) }
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        shape = RoundedCornerShape(8.dp),
+        modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded },
+    ) {
+        Column(Modifier.padding(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.reasoning),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            if (expanded) {
+                Spacer(Modifier.height(6.dp))
+                SelectionContainer {
+                    Text(
+                        part.text.orEmpty(),
+                        style = mono(MaterialTheme.typography.bodySmall),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ToolCard(part: Part) {
+    var expanded by rememberSaveable(part.id ?: part.name) { mutableStateOf(false) }
+    val status = part.state?.status.orEmpty()
+    val tone = when (status) {
+        "error" -> MaterialTheme.colorScheme.error
+        "completed" -> MaterialTheme.colorScheme.primary
+        "running", "streaming" -> MaterialTheme.colorScheme.tertiary
+        else -> MaterialTheme.colorScheme.outline
+    }
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded },
+    ) {
+        Column(Modifier.padding(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Terminal, contentDescription = null, tint = tone, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    part.name ?: stringResource(R.string.tool_fallback),
+                    style = mono(MaterialTheme.typography.labelLarge),
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    toolSummary(part),
+                    style = mono(MaterialTheme.typography.bodySmall),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (status.isNotBlank()) {
+                    StatusDot(tone)
+                    Text(
+                        statusLabel(status),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = tone,
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
+                }
+            }
+            if (expanded) {
+                part.state?.input?.let { input ->
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.tool_input), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    MonoBlock(pretty(input))
+                }
+                val output = toolOutput(part)
+                if (output.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.tool_output), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    MonoBlock(output.take(4000))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusDot(color: Color) {
+    androidx.compose.foundation.layout.Box(
+        Modifier.size(7.dp).clip(CircleShape).background(color),
+    )
+}
+
+@Composable
+private fun statusLabel(status: String): String = when (status) {
+    "completed" -> stringResource(R.string.status_ok)
+    "running" -> stringResource(R.string.status_running)
+    "streaming" -> "…"
+    "error" -> stringResource(R.string.status_error)
+    else -> status
+}
+
+private fun pretty(element: JsonElement): String = runCatching {
+    prettyJson.encodeToString(JsonElement.serializer(), element)
+}.getOrDefault(element.toString()).take(4000)
+
+@Composable
+private fun ShellMessage(message: Message) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "$ ${message.command.orEmpty()}",
+                    style = mono(MaterialTheme.typography.bodySmall),
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    message.status.orEmpty(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            val output = message.output?.output.orEmpty()
+            if (output.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                MonoBlock(output.takeLast(3000))
+            }
+        }
+    }
+}
+
+@Composable
+private fun IdleMessage(message: Message) {
+    val label = when (message.outcome) {
+        "failed" -> stringResource(R.string.idle_failed)
+        "interrupted" -> stringResource(R.string.idle_interrupted)
+        else -> stringResource(R.string.idle_completed)
+    }
+    Text(
+        "— $label —",
+        style = mono(MaterialTheme.typography.labelSmall),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth(),
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+    )
+}
+
+@Composable
+private fun MetaMessage(message: Message) {
+    val text = when (message.type) {
+        "system" -> message.text.orEmpty()
+        "compaction" -> stringResource(R.string.meta_compacted)
+        "skill" -> stringResource(R.string.meta_skill, message.text.orEmpty())
+        "agent-switched" -> stringResource(R.string.meta_agent, message.agent.orEmpty())
+        "model-switched" -> stringResource(R.string.meta_model, message.model?.label.orEmpty())
+        "location-switched" -> stringResource(R.string.meta_directory, message.text.orEmpty())
+        "synthetic" -> message.text.orEmpty()
+        else -> message.text.orEmpty()
+    }
+    if (text.isBlank()) return
+    Text(
+        text.take(400),
+        style = mono(MaterialTheme.typography.labelSmall),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun MonoBlock(text: String) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(6.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text.trimEnd(),
+            style = mono(MaterialTheme.typography.bodySmall),
+            modifier = Modifier
+                .horizontalScroll(rememberScrollState())
+                .padding(8.dp),
+        )
+    }
+}
+
+private data class Segment(val text: String, val code: Boolean)
+
+private fun splitCode(text: String): List<Segment> {
+    if (!text.contains("```")) return listOf(Segment(text, false))
+    val parts = text.split("```")
+    return parts.mapIndexedNotNull { index, part ->
+        if (part.isEmpty()) {
+            null
+        } else if (index % 2 == 1) {
+            val withoutLanguage = part.substringAfter('\n', part)
+            Segment(withoutLanguage, true)
+        } else {
+            Segment(part, false)
+        }
+    }
+}
+
+@Composable
+fun RichText(text: String) {
+    val segments = remember(text) { splitCode(text) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        segments.forEach { segment ->
+            if (segment.code) {
+                MonoBlock(segment.text)
+            } else if (segment.text.isNotBlank()) {
+                SelectionContainer {
+                    Text(segment.text.trimEnd('\n'), style = mono(MaterialTheme.typography.bodyMedium))
+                }
+            }
+        }
+    }
+}

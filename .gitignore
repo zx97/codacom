@@ -1,0 +1,12 @@
+local.properties
+.gradle/
+build/
+*.iml
+.idea/
+.kotlin/
+.opencode/
+*.hprof
+keystore.properties
+*.jks
+*.keystore
+app/src/main/assets/LICENSE

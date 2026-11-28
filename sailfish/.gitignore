@@ -1,0 +1,12 @@
+build/
+*.o
+moc_*
+Makefile
+tst_codacom
+.qmake.stash
+*.moc
+target_wrapper.sh
+harbour-codacom
+qrc_*.cpp
+*.rpm
+*.rpm.sha256

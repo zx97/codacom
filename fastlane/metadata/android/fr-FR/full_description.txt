@@ -1,0 +1,18 @@
+codacom se connecte en SSH à votre ordinateur de développement, y trouve le
+service OpenCode et ouvre un onglet par session.
+
+* Retrouvez les mêmes sessions que dans votre terminal : lire la conversation,
+  envoyer un message, interrompre l'agent.
+* Les onglets survivent aux reconnexions et l'espace de travail est restauré au
+  redémarrage de l'application.
+* Notifications en fin de tour et pour les autorisations en attente.
+* Réponse aux autorisations et aux formulaires de l'agent depuis le téléphone.
+* Photos en pièce jointe (redimensionnées localement, envoyées par SSH).
+* Police terminal embarquée : les diagrammes ASCII et les tableaux restent
+  alignés.
+
+Tout passe par votre propre tunnel SSH : aucun compte, aucune télémétrie, aucun
+service tiers.
+
+Prérequis : OpenCode 2 sur l'hôte distant et un compte SSH sur cette machine
+(clé privée recommandée).

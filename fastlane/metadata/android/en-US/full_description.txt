@@ -1,0 +1,17 @@
+codacom connects over SSH to your development machine, finds the OpenCode service
+running there, and opens one tab per session.
+
+* Attach to the same sessions as your terminal: read the conversation, send a
+  message, stop the agent.
+* Session tabs survive reconnects, and the workspace is restored when the app
+  restarts.
+* Notifications for finished turns and pending permission requests.
+* Answer the agent's permission prompts and forms from the phone.
+* Send photos as attachments (resized locally, uploaded over SSH).
+* Bundled fixed-width terminal font, so ASCII diagrams and tables stay aligned.
+
+Everything goes through your own SSH tunnel: no account, no telemetry, no
+third-party service.
+
+Requirements: OpenCode 2 running on the remote host, and an SSH account on that
+machine (private key recommended).

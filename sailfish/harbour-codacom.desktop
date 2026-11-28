@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=codacom
+Comment=OpenCode sessions over SSH
+Icon=harbour-codacom
+Exec=/usr/bin/harbour-codacom
+X-Nemo-Application-Type=silica-qt5
+X-Nemo-Single-Instance=true
+
+[X-Sailjail]
+Permissions=Internet
+OrganizationName=harbour-codacom
+ApplicationName=harbour-codacom

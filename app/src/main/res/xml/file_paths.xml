@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Photos captured for an attachment; shared read-only with the camera app. -->
+    <cache-path name="images" path="images/" />
+</paths>

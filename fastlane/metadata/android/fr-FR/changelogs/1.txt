@@ -1,0 +1,2 @@
+Première version : sessions SSH, conversation, autorisations, formulaires,
+photos en pièce jointe, notifications, onglets de session et reprise.
