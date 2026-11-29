@@ -62,16 +62,27 @@ build with it, then delete the temporary copy.
 
 ## Publishing a release
 
+Pushing a `v*` tag runs `.github/workflows/release.yml`, which builds the signed
+APK, verifies it and publishes `codacom.apk` and `codacom.apk.sha256` on the
+GitHub release. The workflow reads the key from the `KEYSTORE_BASE64`,
+`KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` repository secrets.
+
+To do it by hand instead:
+
 ```sh
-sha256sum app/build/outputs/apk/release/app-release.apk > app-release.apk.sha256
-gh release create v0.1.1 \
-    app/build/outputs/apk/release/app-release.apk \
-    app-release.apk.sha256 \
+cp app/build/outputs/apk/release/app-release.apk codacom.apk
+sha256sum codacom.apk | sed 's| .*/| |' > codacom.apk.sha256
+gh release create v0.1.1 codacom.apk codacom.apk.sha256 \
     --title "codacom 0.1.1" --notes-file CHANGELOG.md
 ```
 
-Third-party repositories such as IzzyOnDroid require APKs signed with exactly
-this key; they check the signature against the previously published one.
+The Gradle output keeps its default name (`app-release.apk`,
+`app-release-unsigned.apk`): the F-Droid recipe expects the latter. Only the
+published asset is renamed. The Sailfish RPM is still built locally with
+`sailfish/packaging/build-release-rpm.sh` and attached by hand.
+
+Third-party repositories require APKs signed with exactly this key; they check
+the signature against the previously published one.
 
 ## If the key is lost
 

@@ -292,6 +292,10 @@ bundled font (JetBrains Mono) stays under SIL OFL 1.1.
 GitHub and GitLab releases, plus the F-Droid main repository. Do not submit
 this project to Codeberg or IzzyOnDroid.
 
+Continuous integration runs on GitHub Actions: tests and lint on every push,
+and a signed release (`codacom.apk` plus its checksum) when a `v*` tag is
+pushed. Credentials come from repository secrets, never from the source.
+
 
 ### Repositories
 
