@@ -214,7 +214,6 @@ Page {
                 id: attachButton
                 anchors.left: parent.left
                 icon.source: "image://theme/icon-m-camera"
-                contentDescription: qsTr("Choisir une image")
                 enabled: !controller.sending
                 onClicked: pageStack.push(imagePicker)
             }
@@ -231,7 +230,6 @@ Page {
                 id: sendButton
                 anchors.right: parent.right
                 icon.source: controller.busy ? "image://theme/icon-m-stop" : "image://theme/icon-m-send"
-                contentDescription: controller.busy ? qsTr("Interrompre") : qsTr("Envoyer")
                 enabled: !controller.sending
                          && (controller.busy || input.text.length > 0 || page.pendingImage.length > 0)
                 onClicked: {

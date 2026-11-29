@@ -35,6 +35,12 @@ AppController::AppController(QObject *parent)
 
     connect(&m_ssh, &SshManager::tunnelDied, this, &AppController::onTunnelDied);
 
+    // Never leave the `ssh -N -L` tunnel behind when the app quits.
+    connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, this, [this]() {
+        m_api.stopEvents();
+        m_ssh.stopTunnel();
+    });
+
     connect(&m_api, &OpenCodeApi::infoReceived, this, &AppController::onInfo);
     connect(&m_api, &OpenCodeApi::sessionsReceived, this, &AppController::onSessions);
     connect(&m_api, &OpenCodeApi::activeReceived, this, &AppController::onActive);
