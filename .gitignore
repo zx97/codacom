@@ -10,3 +10,5 @@ keystore.properties
 *.jks
 *.keystore
 app/src/main/assets/LICENSE
+*.apk
+*.apk.sha256
