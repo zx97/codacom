@@ -1,0 +1,1 @@
+L'anglais devient la langue par défaut, le français reste disponible. État de la clé privée plus clair dans l'éditeur d'hôte. Texte GPL-3.0 canonique.

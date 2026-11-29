@@ -1,6 +1,6 @@
 Name:           harbour-codacom
 Summary:        OpenCode session commander over SSH
-Version:        0.1.0
+Version:        0.1.1
 Release:        1
 Group:          Applications/Development
 License:        GPL-3.0-or-later
@@ -45,5 +45,10 @@ desktop-file-install --delete-original \
 %license LICENSE
 
 %changelog
+* Sun Nov 29 2026 codacom contributors <codacom@example.org> - 0.1.1-1
+- Connect again: opt out of Sailjail, whose private-bin hides ssh and
+  ssh-keygen.
+- Session page: remove invalid QML properties, stop the tunnel on quit.
+
 * Wed Nov 25 2026 codacom contributors <codacom@example.org> - 0.1.0-1
 - First version: SSH, opencode discovery, sessions, chat, attachments.

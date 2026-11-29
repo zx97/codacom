@@ -12,7 +12,7 @@ the APK itself.
 | Store metadata (title, descriptions, changelog) | `fastlane/metadata/android/en-US/` (French in `fr-FR/`) |
 | GPL-3.0-or-later licence | `LICENSE`, embedded in the APK as `assets/LICENSE` |
 | Versioned Gradle wrapper | `gradle/wrapper/` |
-| Public repository + tag `v0.1.0` | <https://github.com/zx97/codacom> |
+| Public repository + tag `v0.1.1` | <https://github.com/zx97/codacom> |
 | Neutral screenshots | `fastlane/metadata/android/*/images/phoneScreenshots/` |
 | Reproducible build without `local.properties` | verified: `ANDROID_HOME` is enough |
 | Output expected by F-Droid | `app/build/outputs/apk/release/app-release-unsigned.apk` |
@@ -46,7 +46,7 @@ git commit -m "New app: dev.codacom"
 F-Droid requires the **full commit hash** in `commit:`, never a tag name:
 
 ```sh
-git rev-parse 'v0.1.0^{commit}'
+git rev-parse 'v0.1.1^{commit}'
 ```
 
 ## Subsequent releases

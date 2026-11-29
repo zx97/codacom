@@ -306,10 +306,10 @@ git push origin main --tags && git push gitlab main --tags
 |---|---|
 | English by default (`values/`), French translation (`values-fr/`) | ✅ 163 strings, per-app language picker (`localeConfig`, Android 13+) |
 | `fastlane/metadata/android/{en-US,fr-FR}/` | ✅ |
-| Build recipe `fdroid/dev.codacom.yml` (URL + v0.1.0 hash) | ✅ |
+| Build recipe `fdroid/dev.codacom.yml` (URL + v0.1.1 hash) | ✅ |
 | F-Droid-style build verified (no `local.properties`, `ANDROID_HOME` only) | ✅ produces `app-release-unsigned.apk` |
 | `./gradlew :app:lintDebug` | ✅ 0 errors |
-| Public Git repository + tag | ✅ <https://github.com/zx97/codacom> (`v0.1.0`) |
+| Public Git repository + tag | ✅ <https://github.com/zx97/codacom> (`v0.1.1`) |
 | Neutral screenshots (`images/phoneScreenshots/`, 3 × FR/EN) | ✅ |
 
 F-Droid builds and signs the app itself: no signing key has to be provided. The

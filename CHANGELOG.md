@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.1 — 2026-11-29
+
+- Sailfish: the app connects again — Sailjail's private-bin hid `ssh` and
+  `ssh-keygen`, so the sandbox is now opted out for this application.
+- Sailfish: the session page loads without QML property errors, and the SSH
+  tunnel is stopped when the app quits (no more orphan processes).
+- Android: English is now the default language; French stays available in
+  `values-fr/`.
+- Android: clearer private-key state in the host editor (import/replace,
+  "key stored").
+- Licence: canonical GNU GPL-3.0 text, recognised as GPL-3.0 by code forges.
+- F-Droid: build recipe and neutral store screenshots (English, French).
+
 ## 0.1.0 — 2026-11-28
 
 First release.

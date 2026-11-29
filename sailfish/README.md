@@ -133,9 +133,9 @@ flowchart LR
     B --> C{packaging}
     C -->|Git release| D[build-release-rpm.sh]
     C -->|Chum / OBS| E[make-obs-package.sh]
-    D --> F[harbour-codacom-0.1.0-1.aarch64.rpm]
+    D --> F[harbour-codacom-0.1.1-1.aarch64.rpm]
     F --> G[pkcon install-local]
-    E --> H[spec + codacom-0.1.0.tar.gz]
+    E --> H[spec + codacom-0.1.1.tar.gz]
     H --> I[osc commit then submit chum:testing]
 ```
 
@@ -149,7 +149,7 @@ no dependency computed by another distribution).
 ```sh
 cd sailfish
 ./packaging/build-release-rpm.sh
-# → harbour-codacom-0.1.0-1.aarch64.rpm
+# → harbour-codacom-0.1.1-1.aarch64.rpm
 ```
 
 The script needs `llvm-strip` (removes the debug info of the cross-built binary)
@@ -173,17 +173,17 @@ their own packages.
 Publishing the release (GitHub example):
 
 ```sh
-gh release create v0.1.0 \
-    harbour-codacom-0.1.0-1.aarch64.rpm \
-    harbour-codacom-0.1.0-1.aarch64.rpm.sha256 \
-    ../LICENSE --title "codacom 0.1.0" --notes-file ../CHANGELOG.md
+gh release create v0.1.1 \
+    harbour-codacom-0.1.1-1.aarch64.rpm \
+    harbour-codacom-0.1.1-1.aarch64.rpm.sha256 \
+    ../LICENSE --title "codacom 0.1.1" --notes-file ../CHANGELOG.md
 ```
 
 The `.sha256` file is produced by the script; it lets anyone verify the archive
 before installing it:
 
 ```sh
-sha256sum -c harbour-codacom-0.1.0-1.aarch64.rpm.sha256
+sha256sum -c harbour-codacom-0.1.1-1.aarch64.rpm.sha256
 ```
 
 ### Chum / Sailfish OBS
@@ -196,8 +196,8 @@ drift:
 ```sh
 cd sailfish
 ./packaging/obs/make-obs-package.sh
-# → harbour-codacom.spec          (Source0 = codacom-0.1.0.tar.gz, adapted %setup)
-# → codacom-0.1.0.tar.gz          (whole repository, top level codacom-0.1.0/)
+# → harbour-codacom.spec          (Source0 = codacom-0.1.1.tar.gz, adapted %setup)
+# → codacom-0.1.1.tar.gz          (whole repository, top level codacom-0.1.0/)
 ```
 
 The only difference with the original spec: the qmake project lives in
@@ -226,7 +226,7 @@ settled with the Jolla QA:
 ### Checklist before publishing
 
 - [x] repository URL filled in (<https://github.com/zx97/codacom>);
-- [x] public Git repository + tag `v0.1.0`;
+- [x] public Git repository + tag `v0.1.1`;
 - [ ] neutral screenshots for the Sailfish store listing;
 - [ ] bump `Version:`/`Release:` and add an entry to
       `rpm/harbour-codacom.changes`.
