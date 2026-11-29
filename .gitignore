@@ -12,3 +12,6 @@ keystore.properties
 app/src/main/assets/LICENSE
 *.apk
 *.apk.sha256
+
+# Local-only notes, never published
+AI-USAGE.md

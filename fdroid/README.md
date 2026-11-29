@@ -13,7 +13,7 @@ the APK itself.
 | GPL-3.0-or-later licence | `LICENSE`, embedded in the APK as `assets/LICENSE` |
 | Versioned Gradle wrapper | `gradle/wrapper/` |
 | Public repository + tag `v0.1.1` | <https://github.com/zx97/codacom> |
-| Neutral screenshots | `fastlane/metadata/android/*/images/phoneScreenshots/` |
+| Icon and neutral screenshots | `fastlane/metadata/android/*/images/` |
 | Reproducible build without `local.properties` | verified: `ANDROID_HOME` is enough |
 | Output expected by F-Droid | `app/build/outputs/apk/release/app-release-unsigned.apk` |
 
