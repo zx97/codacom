@@ -287,6 +287,12 @@ bundled font (JetBrains Mono) stays under SIL OFL 1.1.
 
 ## Publication
 
+### Distribution channels
+
+GitHub and GitLab releases, plus the F-Droid main repository. Do not submit
+this project to Codeberg or IzzyOnDroid.
+
+
 ### Repositories
 
 | Remote | URL | Role |
