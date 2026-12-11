@@ -62,12 +62,9 @@ build with it, then delete the temporary copy.
 
 ## Publishing a release
 
-Pushing a `v*` tag runs `.github/workflows/release.yml`, which builds the signed
-APK, verifies it and publishes `codacom.apk` and `codacom.apk.sha256` on the
-GitHub release. The workflow reads the key from the `KEYSTORE_BASE64`,
-`KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` repository secrets.
-
-To do it by hand instead:
+Signing happens **locally only**: the key never leaves this machine, and no
+CI secret is configured. The CI workflow runs the tests and the lint, nothing
+more. Publishing a release is therefore a manual step:
 
 ```sh
 cp app/build/outputs/apk/release/app-release.apk codacom.apk
