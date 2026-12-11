@@ -5,9 +5,9 @@
 #   git clone https://gitlab.com/fdroid/fdroiddata.git
 #   cp fdroid/dev.codacom.yml fdroiddata/metadata/dev.codacom.yml
 #
-# The commit below is the release tagged v0.1.1. F-Droid requires the full
+# The commit below is the release tagged v0.1.2. F-Droid requires the full
 # hash, never a tag name; refresh it with:
-#   git rev-parse 'v0.1.1^{commit}'
+#   git rev-parse 'v0.1.2^{commit}'
 
 Categories:
   - Development
@@ -22,9 +22,9 @@ RepoType: git
 Repo: https://github.com/zx97/codacom.git
 
 Builds:
-  - versionName: 0.1.1
-    versionCode: 2
-    commit: 1c2dd6f78ca15c32130085871fc796d2ac1956b3
+  - versionName: 0.1.2
+    versionCode: 3
+    commit: b418302350df5498327e802b8a58e1d6c0a4d426
     gradle:
       - yes
     output: app/build/outputs/apk/release/app-release-unsigned.apk
@@ -32,5 +32,5 @@ Builds:
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
 UpdateCheckData: app/build.gradle.kts|versionCode = (\d+)|.|versionName = "([0-9.]+)"
-CurrentVersion: 0.1.1
-CurrentVersionCode: 2
+CurrentVersion: 0.1.2
+CurrentVersionCode: 3
