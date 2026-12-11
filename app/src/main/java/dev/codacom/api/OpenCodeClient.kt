@@ -116,9 +116,12 @@ class OpenCodeClient(baseUrl: String, private val password: String) : Closeable 
         directory: String?,
         text: String,
         files: List<PromptFile> = emptyList(),
+        /** "queue" waits for the current turn, "steer" interrupts it at the next model call. */
+        delivery: String? = null,
     ) {
         val body = buildJsonObject {
             put("text", text)
+            delivery?.let { put("delivery", it) }
             if (files.isNotEmpty()) {
                 putJsonArray("files") {
                     files.forEach { file ->

@@ -563,20 +563,23 @@ private fun Composer(
                     shape = RoundedCornerShape(20.dp),
                 )
                 Spacer(Modifier.width(4.dp))
-                when {
-                    running -> IconButton(onClick = onInterrupt) {
+                // Interrupt stays available, but a message can still be sent: the
+                // API queues it until the current turn finishes.
+                if (running) {
+                    IconButton(onClick = onInterrupt) {
                         Icon(
                             Icons.Default.Stop,
                             contentDescription = stringResource(R.string.action_interrupt),
                             tint = MaterialTheme.colorScheme.error,
                         )
                     }
-
-                    sending -> IconButton(onClick = {}, enabled = false) {
+                }
+                if (sending) {
+                    IconButton(onClick = {}, enabled = false) {
                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     }
-
-                    else -> IconButton(
+                } else {
+                    IconButton(
                         onClick = {
                             val value = text
                             val picture = photo

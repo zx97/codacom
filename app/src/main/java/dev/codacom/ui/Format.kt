@@ -58,6 +58,18 @@ fun toolOutput(part: Part): String {
     return error.toString()
 }
 
+/** Base64 payloads of the images a tool returned (e.g. `read` on a picture). */
+fun toolImages(part: Part): List<String> {
+    val content = part.state?.content ?: return emptyList()
+    return content.mapNotNull { element ->
+        val obj = element as? JsonObject ?: return@mapNotNull null
+        if ((obj["type"] as? JsonPrimitive)?.contentOrNull != "file") return@mapNotNull null
+        val uri = (obj["uri"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
+        if (!uri.startsWith("data:image/")) return@mapNotNull null
+        uri.substringAfter("base64,", "").takeIf { it.isNotBlank() }
+    }
+}
+
 /** Resolves [path] against [base] and removes `.` / `..` segments. */
 fun resolvePath(base: String, path: String): String {
     val combined = if (path.startsWith("/")) path else "$base/$path"

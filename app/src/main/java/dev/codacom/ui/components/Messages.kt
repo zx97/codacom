@@ -49,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -71,6 +72,7 @@ import dev.codacom.R
 import dev.codacom.api.Message
 import dev.codacom.api.Part
 import dev.codacom.ui.timeAgo
+import dev.codacom.ui.toolImages
 import dev.codacom.ui.toolOutput
 import dev.codacom.ui.toolSummary
 import kotlinx.serialization.json.Json
@@ -101,6 +103,10 @@ fun MessageList(
     val scope = rememberCoroutineScope()
     var initialScrollDone by remember(sessionId) { mutableStateOf(false) }
     var hasUnread by remember(sessionId) { mutableStateOf(false) }
+    // "follow" means: stay glued to the bottom as the agent writes. It is only
+    // changed by a real scroll gesture, never by content growth, otherwise the
+    // list would detach itself as soon as a message arrives.
+    var follow by remember(sessionId) { mutableStateOf(true) }
 
     val atBottom by remember {
         derivedStateOf {
@@ -116,17 +122,28 @@ fun MessageList(
     val olderOffset = if (hasOlder) 1 else 0
     val lastRow = olderOffset + if (running) messages.size else messages.lastIndex
 
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.isScrollInProgress }.collect { scrolling ->
+            if (!scrolling) {
+                follow = !listState.canScrollForward
+                if (follow) hasUnread = false
+            }
+        }
+    }
+
     LaunchedEffect(stamp, messages.size, running) {
         if (messages.isEmpty()) return@LaunchedEffect
         when {
             !initialScrollDone -> {
-                listState.scrollToItem(lastRow)
+                // A huge offset is clamped to the maximum: the last row is pinned
+                // to the bottom even while it grows (streaming text, new parts).
+                listState.scrollToItem(lastRow, Int.MAX_VALUE)
                 initialScrollDone = true
                 hasUnread = false
             }
 
-            atBottom -> {
-                listState.scrollToItem(lastRow)
+            follow -> {
+                listState.scrollToItem(lastRow, Int.MAX_VALUE)
                 hasUnread = false
             }
 
@@ -186,6 +203,7 @@ fun MessageList(
                 BadgedBox(badge = { if (hasUnread) Badge() }) {
                     SmallFloatingActionButton(
                         onClick = {
+                            follow = true
                             scope.launch {
                                 listState.animateScrollToItem(lastRow)
                                 hasUnread = false
@@ -363,6 +381,15 @@ private fun ToolCard(part: Part) {
                         modifier = Modifier.padding(start = 6.dp),
                     )
                 }
+            }
+            val images = remember(part.id, part.state?.content) { toolImages(part) }
+            images.forEachIndexed { index, data ->
+                Spacer(Modifier.height(8.dp))
+                AttachmentThumb(
+                    data = data,
+                    key = (part.id ?: "") + index + data.length,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
             if (expanded) {
                 part.state?.input?.let { input ->

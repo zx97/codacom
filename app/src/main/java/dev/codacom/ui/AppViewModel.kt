@@ -599,7 +599,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 } else {
                     emptyList()
                 }
-                withContext(Dispatchers.IO) { client.prompt(sessionId, directory, message, files) }
+                // While the agent works, queue the message instead of refusing it.
+                val delivery = if (sessionId in _state.value.activeIds) "queue" else null
+                withContext(Dispatchers.IO) {
+                    client.prompt(sessionId, directory, message, files, delivery)
+                }
                 loadMessages(sessionId, force = true)
             } catch (e: Exception) {
                 _state.update { it.copy(notice = Notice(humanError(e), isError = true)) }
