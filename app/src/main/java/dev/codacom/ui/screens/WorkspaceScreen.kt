@@ -149,6 +149,13 @@ fun WorkspaceScreen(vm: AppViewModel, state: UiState, snackbar: SnackbarHostStat
                                 },
                             )
                             DropdownMenuItem(
+                                text = { Text(stringResource(R.string.update_check)) },
+                                onClick = {
+                                    menuOpen = false
+                                    vm.checkForUpdates(manual = true)
+                                },
+                            )
+                            DropdownMenuItem(
                                 text = { Text(stringResource(R.string.font_size)) },
                                 onClick = {
                                     menuOpen = false

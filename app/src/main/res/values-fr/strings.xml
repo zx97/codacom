@@ -93,6 +93,12 @@
     <string name="photo_ready">Photo prête à l\'envoi</string>
     <string name="remove_photo">Retirer la photo</string>
     <string name="file_share_unavailable">Partage de fichier indisponible</string>
+    <string name="update_title">Mise à jour disponible</string>
+    <string name="update_body">La version %1$s est disponible (vous avez la %2$s).</string>
+    <string name="update_open">Télécharger</string>
+    <string name="update_later">Plus tard</string>
+    <string name="update_none">Vous êtes à jour (%1$s)</string>
+    <string name="update_check">Rechercher une mise à jour</string>
     <string name="font_size">Taille de la police</string>
     <string name="font_small">Petite</string>
     <string name="font_normal">Normale</string>

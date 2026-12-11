@@ -1,3 +1,7 @@
+* Fri Dec 11 2026 codacom contributors <codacom@example.org> - 0.1.2-1
+- Photos are sent untouched by default and saved in the gallery (Android).
+- Font size and update check in the menu.
+
 * Sun Nov 29 2026 codacom contributors <codacom@example.org> - 0.1.1-1
 - Connect again: opt out of Sailjail, whose private-bin hides ssh and
   ssh-keygen.

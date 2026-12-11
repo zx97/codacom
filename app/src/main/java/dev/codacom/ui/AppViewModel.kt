@@ -9,6 +9,7 @@ import androidx.annotation.StringRes
 import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.codacom.BuildConfig
 import dev.codacom.api.ApiException
 import dev.codacom.api.EventEnvelope
 import dev.codacom.api.FormInfo
@@ -23,6 +24,8 @@ import dev.codacom.data.ProfileDraft
 import dev.codacom.data.ProfileSecrets
 import dev.codacom.data.ValidationError
 import dev.codacom.data.ProfileStore
+import dev.codacom.data.UpdateInfo
+import dev.codacom.data.Updates
 import dev.codacom.R
 import dev.codacom.notif.Notifier
 import dev.codacom.ssh.Discovery
@@ -88,6 +91,8 @@ data class UiState(
     val resizePhotos: Boolean = false,
     /** Text scale chosen in the menu: 1.0 is the system size. */
     val fontScale: Float = 1f,
+    /** Set when a newer release exists; the UI shows a dialog. */
+    val update: UpdateInfo? = null,
     val notice: Notice? = null,
 ) {
     val connectedProfile: Profile? get() = (connection as? ConnectionState.Connected)?.profile
@@ -132,6 +137,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (last != null && store.readTabs(last.id).tabs.isNotEmpty()) {
             connect(last)
         }
+        checkForUpdates()
     }
 
     // ---------------------------------------------------------------- profiles
@@ -566,6 +572,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         store.resizePhotos = enabled
         _state.update { it.copy(resizePhotos = enabled) }
     }
+
+    /** Asks GitHub for the latest release; silent unless the user asked for it. */
+    fun checkForUpdates(manual: Boolean = false) {
+        viewModelScope.launch {
+            val latest = Updates.latest()
+            if (latest == null) {
+                if (manual) {
+                    _state.update { it.copy(notice = Notice(str(R.string.update_none, BuildConfig.VERSION_NAME), isError = true)) }
+                }
+                return@launch
+            }
+            if (Updates.isNewer(latest.version, BuildConfig.VERSION_NAME)) {
+                _state.update { it.copy(update = latest) }
+            } else if (manual) {
+                _state.update { it.copy(notice = Notice(str(R.string.update_none, BuildConfig.VERSION_NAME))) }
+            }
+        }
+    }
+
+    fun dismissUpdate() = _state.update { it.copy(update = null) }
 
     /** Applies a text scale to the whole UI (1.0 = system size). */
     fun setFontScale(scale: Float) {

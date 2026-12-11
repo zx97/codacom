@@ -1,6 +1,6 @@
 Name:           harbour-codacom
 Summary:        OpenCode session commander over SSH
-Version:        0.1.1
+Version:        0.1.2
 Release:        1
 Group:          Applications/Development
 License:        GPL-3.0-or-later
@@ -45,6 +45,10 @@ desktop-file-install --delete-original \
 %license LICENSE
 
 %changelog
+* Fri Dec 11 2026 codacom contributors <codacom@example.org> - 0.1.2-1
+- Photos are sent untouched by default and saved in the gallery (Android).
+- Font size and update check in the menu.
+
 * Sun Nov 29 2026 codacom contributors <codacom@example.org> - 0.1.1-1
 - Connect again: opt out of Sailjail, whose private-bin hides ssh and
   ssh-keygen.

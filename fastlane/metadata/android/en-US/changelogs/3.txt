@@ -1,0 +1,1 @@
+Photo attachments are sent untouched and saved in Pictures/codacom. Font size setting, full-screen image viewer, prompts can be queued while the agent works, and the app checks for updates.

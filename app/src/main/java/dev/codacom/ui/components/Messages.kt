@@ -1,16 +1,20 @@
 package dev.codacom.ui.components
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -26,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Terminal
@@ -33,48 +38,54 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import android.annotation.SuppressLint
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import dev.codacom.R
 import dev.codacom.api.Message
 import dev.codacom.api.Part
+import dev.codacom.ui.decodeBase64Image
 import dev.codacom.ui.timeAgo
 import dev.codacom.ui.toolImages
 import dev.codacom.ui.toolOutput
 import dev.codacom.ui.toolSummary
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 
@@ -107,6 +118,7 @@ fun MessageList(
     // changed by a real scroll gesture, never by content growth, otherwise the
     // list would detach itself as soon as a message arrives.
     var follow by remember(sessionId) { mutableStateOf(true) }
+    var fullscreen by remember(sessionId) { mutableStateOf<String?>(null) }
 
     val atBottom by remember {
         derivedStateOf {
@@ -171,7 +183,9 @@ fun MessageList(
                     }
                 }
             }
-            items(messages, key = { it.id }) { message -> MessageItem(message) }
+            items(messages, key = { it.id }) { message ->
+                MessageItem(message, onImageClick = { fullscreen = it })
+            }
             if (running) {
                 item(key = "running") {
                     Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -185,6 +199,10 @@ fun MessageList(
                     }
                 }
             }
+        }
+
+        fullscreen?.let { data ->
+            ImageViewer(data) { fullscreen = null }
         }
 
         if (!atBottom && messages.isNotEmpty()) {
@@ -220,10 +238,10 @@ fun MessageList(
 }
 
 @Composable
-private fun MessageItem(message: Message) {
+private fun MessageItem(message: Message, onImageClick: (String) -> Unit) {
     when (message.type) {
-        "user" -> UserMessage(message)
-        "assistant" -> AssistantMessage(message)
+        "user" -> UserMessage(message, onImageClick)
+        "assistant" -> AssistantMessage(message, onImageClick)
         "shell" -> ShellMessage(message)
         "idle" -> IdleMessage(message)
         "system", "compaction", "skill", "synthetic", "agent-switched", "model-switched", "location-switched" ->
@@ -233,7 +251,7 @@ private fun MessageItem(message: Message) {
 }
 
 @Composable
-private fun UserMessage(message: Message) {
+private fun UserMessage(message: Message, onImageClick: (String) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
         Surface(
             color = MaterialTheme.colorScheme.primaryContainer,
@@ -248,6 +266,7 @@ private fun UserMessage(message: Message) {
                             AttachmentThumb(
                                 data = data,
                                 key = message.id + ":" + (attachment.name ?: ""),
+                                onClick = { onImageClick(data) },
                             )
                             Spacer(Modifier.height(6.dp))
                         }
@@ -272,7 +291,12 @@ private fun UserMessage(message: Message) {
 
 @SuppressLint("ProduceStateDoesNotAssignValue")
 @Composable
-private fun AttachmentThumb(data: String, key: String, modifier: Modifier = Modifier) {
+private fun AttachmentThumb(
+    data: String,
+    key: String,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
     val bitmap by produceState<android.graphics.Bitmap?>(null, key) {
         value = withContext(Dispatchers.Default) { dev.codacom.ui.decodeBase64Image(data, 900) }
     }
@@ -283,21 +307,68 @@ private fun AttachmentThumb(data: String, key: String, modifier: Modifier = Modi
             modifier = modifier
                 .fillMaxWidth()
                 .heightIn(max = 260.dp)
-                .clip(RoundedCornerShape(10.dp)),
+                .clip(RoundedCornerShape(10.dp))
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
             contentScale = ContentScale.Fit,
         )
     }
 }
 
 @Composable
-private fun AssistantMessage(message: Message) {
+private fun AssistantMessage(message: Message, onImageClick: (String) -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         message.content.forEachIndexed { index, part ->
             when (part.type) {
                 "text" -> RichText(part.text.orEmpty())
                 "reasoning" -> ReasoningBlock(part, "reasoning-$index")
-                "tool" -> ToolCard(part)
+                "tool" -> ToolCard(part, onImageClick)
                 else -> part.text?.let { RichText(it) }
+            }
+        }
+    }
+}
+
+@SuppressLint("ProduceStateDoesNotAssignValue")
+@Composable
+private fun ImageViewer(data: String, onDismiss: () -> Unit) {
+    val bitmap by produceState<android.graphics.Bitmap?>(null, data) {
+        value = withContext(Dispatchers.Default) { decodeBase64Image(data, 2048) }
+    }
+    var scale by remember { mutableStateOf(1f) }
+    var offset by remember { mutableStateOf(Offset.Zero) }
+    val transform = rememberTransformableState { zoomChange, panChange, _ ->
+        scale = (scale * zoomChange).coerceIn(1f, 5f)
+        offset = if (scale > 1f) offset + panChange else Offset.Zero
+    }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+                .pointerInput(Unit) { detectTapGestures(onTap = { onDismiss() }) }
+                .transformable(transform),
+            contentAlignment = Alignment.Center,
+        ) {
+            bitmap?.let {
+                Image(
+                    bitmap = it.asImageBitmap(),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer(
+                            scaleX = scale,
+                            scaleY = scale,
+                            translationX = offset.x,
+                            translationY = offset.y,
+                        ),
+                    contentScale = ContentScale.Fit,
+                )
+            }
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier.align(Alignment.TopEnd).padding(16.dp),
+            ) {
+                Icon(Icons.Default.Close, contentDescription = null, tint = Color.White)
             }
         }
     }
@@ -340,7 +411,7 @@ private fun ReasoningBlock(part: Part, key: String) {
 }
 
 @Composable
-private fun ToolCard(part: Part) {
+private fun ToolCard(part: Part, onImageClick: (String) -> Unit) {
     var expanded by rememberSaveable(part.id ?: part.name) { mutableStateOf(false) }
     val status = part.state?.status.orEmpty()
     val tone = when (status) {
@@ -389,6 +460,7 @@ private fun ToolCard(part: Part) {
                     data = data,
                     key = (part.id ?: "") + index + data.length,
                     modifier = Modifier.fillMaxWidth(),
+                    onClick = { onImageClick(data) },
                 )
             }
             if (expanded) {

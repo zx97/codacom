@@ -1,0 +1,1 @@
+Les photos sont envoyées sans redimensionnement et enregistrées dans Pictures/codacom. Taille de police réglable, visionneuse plein écran, envoi en file d'attente, et recherche de mise à jour.

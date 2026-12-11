@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 — 2026-12-11
+
+- Android: photos taken with the app are saved in the phone gallery under
+  `Pictures/codacom/`; gallery picks are sent without being copied.
+- Android and Sailfish: photos are sent untouched by default; the 1024 px
+  downscale is now an option.
+- Android: font size setting, image viewer, queued prompts while the agent
+  works, and a conversation that follows the latest message.
+- Android: update check at startup and from the menu (GitHub releases).
 
 - Android: photos taken with the app are saved in the phone gallery under
   `Pictures/codacom/` (the camera writes to a temporary file first, which is
