@@ -49,9 +49,10 @@ is replicated.
   collapsed reasoning, shell commands, end of turn. Updates arrive through the
   SSE stream `/api/event`, followed by a targeted reload.
 - **Sending prompts** and **interrupting** the agent from the phone.
-- **Photo attachments**: the camera writes into `Pictures/codacom/` through
-  MediaStore, so the shot is in the phone gallery; a gallery pick is sent as-is
-  without being copied. Photos are uploaded **untouched** by default (menu ⋮ →
+- **Photo attachments**: the camera writes to a private temporary file (some
+  OEM camera apps ignore MediaStore URIs), which is then copied into
+  `Pictures/codacom/` so the shot lands in the phone gallery; a gallery pick is
+  sent as-is without being copied. Photos are uploaded **untouched** by default (menu ⋮ →
   "Resize photos before sending" restores the 1024 px, JPEG q78 downscale),
   pushed over SSH into `~/.cache/codacom/uploads/` on the host, then sent with
   the prompt as `files: [{uri: file://…}]`. Received photos are shown as

@@ -85,14 +85,15 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import dev.codacom.api.FormInfo
 import dev.codacom.R
 import dev.codacom.ui.decodeImageUri
-import dev.codacom.ui.finalizeGalleryImage
-import dev.codacom.ui.galleryTarget
+import dev.codacom.ui.saveToGallery
 import dev.codacom.api.PermissionRequest
 import dev.codacom.api.SessionInfo
 import dev.codacom.ui.AppViewModel
@@ -449,21 +450,31 @@ private fun Composer(
     var text by rememberSaveable(sessionId) { mutableStateOf("") }
     var photo by remember(sessionId) { mutableStateOf<Uri?>(null) }
     var pendingUri by remember(sessionId) { mutableStateOf<Uri?>(null) }
+    var pendingFile by remember(sessionId) { mutableStateOf<File?>(null) }
     var attachError by remember(sessionId) { mutableStateOf<String?>(null) }
     val context = LocalContext.current
 
-    // The camera writes straight into Pictures/codacom through MediaStore, so the
-    // photo shows up in the gallery and no temporary file is needed.
+    // The camera writes to a cache file (many OEM camera apps ignore MediaStore
+    // URIs); on success the file is copied into Pictures/codacom so it shows up
+    // in the gallery, and the cache copy is removed.
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val target = pendingUri
         pendingUri = null
         if (target == null) return@rememberLauncherForActivityResult
         if (ok) {
-            finalizeGalleryImage(context, target)
-            photo = target
-            attachError = null
+            val temp = pendingFile
+            pendingFile = null
+            val saved = temp?.let { saveToGallery(context, it) }
+            temp?.delete()
+            if (saved != null) {
+                photo = saved
+                attachError = null
+            } else {
+                attachError = context.getString(R.string.image_unreadable)
+            }
         } else {
-            runCatching { context.contentResolver.delete(target, null, null) }
+            pendingFile?.delete()
+            pendingFile = null
         }
     }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -474,13 +485,20 @@ private fun Composer(
     }
 
     fun capture() {
-        val target = galleryTarget(context)
-        if (target == null) {
+        val dir = File(context.cacheDir, "images").apply { mkdirs() }
+        val file = File(dir, "photo-${System.currentTimeMillis()}.jpg")
+        val uri = runCatching {
+            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        }.getOrNull()
+        if (uri == null) {
             attachError = context.getString(R.string.file_share_unavailable)
             return
         }
-        pendingUri = target
-        runCatching { camera.launch(target) }.onFailure {
+        pendingFile = file
+        pendingUri = uri
+        runCatching { camera.launch(uri) }.onFailure {
+            pendingFile?.delete()
+            pendingFile = null
             pendingUri = null
             attachError = context.getString(R.string.no_camera_app)
         }

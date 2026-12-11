@@ -41,12 +41,12 @@ fun readImageBytes(context: Context, uri: Uri): ByteArray? = runCatching {
 }.getOrNull()
 
 /**
- * Creates an empty entry in the shared gallery, under `Pictures/codacom`, and
- * returns the URI the camera should write to. On Android 9 and older the file
- * is created directly on external storage, which requires the
- * WRITE_EXTERNAL_STORAGE permission (declared with maxSdkVersion="28").
+ * Copies [file] into the shared gallery, under `Pictures/codacom`, and returns
+ * the MediaStore URI. The camera writes to a temporary file first because some
+ * OEM camera apps ignore MediaStore URIs; the copy happens afterwards.
  */
-fun galleryTarget(context: Context): Uri? = runCatching {
+fun saveToGallery(context: Context, file: File): Uri? = runCatching {
+    if (!file.isFile || file.length() == 0L) return null
     val name = "codacom-${System.currentTimeMillis()}.jpg"
     val values = ContentValues().apply {
         put(MediaStore.Images.Media.DISPLAY_NAME, name)
@@ -62,17 +62,19 @@ fun galleryTarget(context: Context): Uri? = runCatching {
             put(MediaStore.Images.Media.DATA, File(dir, name).absolutePath)
         }
     }
-    context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-}.getOrNull()
-
-/** Publishes the entry created by [galleryTarget] once the camera has written it. */
-fun finalizeGalleryImage(context: Context, uri: Uri) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+    val resolver = context.contentResolver
+    val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return null
     runCatching {
-        val values = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }
-        context.contentResolver.update(uri, values, null, null)
+        resolver.openOutputStream(uri)?.use { out -> file.inputStream().use { it.copyTo(out) } }
+    }.onFailure {
+        resolver.delete(uri, null, null)
+        return null
     }
-}
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
+    }
+    uri
+}.getOrNull()
 
 private fun decodeBytes(bytes: ByteArray, maxDim: Int): Bitmap? {
     if (bytes.isEmpty()) return null
