@@ -83,6 +83,13 @@ class ProfileStore(context: Context) {
             prefs.edit().putBoolean(KEY_RESIZE_PHOTOS, value).apply()
         }
 
+    /** UI scale applied to every text: 1.0 is the system size. */
+    var fontScale: Float
+        get() = prefs.getFloat(KEY_FONT_SCALE, 1f).coerceIn(0.85f, 1.5f)
+        set(value) {
+            prefs.edit().putFloat(KEY_FONT_SCALE, value.coerceIn(0.85f, 1.5f)).apply()
+        }
+
     fun secrets(profileId: String): ProfileSecrets = secrets.get(profileId)
 
     fun saveSecrets(profileId: String, value: ProfileSecrets) = secrets.put(profileId, value)
@@ -126,5 +133,6 @@ class ProfileStore(context: Context) {
         const val KEY_HOSTKEY_PREFIX = "hostkey:"
         const val KEY_TABS_PREFIX = "tabs:"
         const val KEY_RESIZE_PHOTOS = "resize-photos"
+        const val KEY_FONT_SCALE = "font-scale"
     }
 }

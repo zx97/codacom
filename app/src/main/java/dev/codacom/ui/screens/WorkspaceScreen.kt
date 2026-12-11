@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -52,6 +53,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.SnackbarHost
@@ -109,6 +111,7 @@ fun WorkspaceScreen(vm: AppViewModel, state: UiState, snackbar: SnackbarHostStat
     val connected = state.connection as? ConnectionState.Connected ?: return
     var menuOpen by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
+    var showFontSize by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -142,6 +145,13 @@ fun WorkspaceScreen(vm: AppViewModel, state: UiState, snackbar: SnackbarHostStat
                                 onClick = {
                                     menuOpen = false
                                     vm.forgetHostKey()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.font_size)) },
+                                onClick = {
+                                    menuOpen = false
+                                    showFontSize = true
                                 },
                             )
                             DropdownMenuItem(
@@ -222,6 +232,16 @@ fun WorkspaceScreen(vm: AppViewModel, state: UiState, snackbar: SnackbarHostStat
     if (showAbout) {
         AboutDialog { showAbout = false }
     }
+    if (showFontSize) {
+        FontSizeDialog(
+            current = state.fontScale,
+            onSelect = { scale ->
+                vm.setFontScale(scale)
+                showFontSize = false
+            },
+            onDismiss = { showFontSize = false },
+        )
+    }
 
     if (state.pickerOpen) {
         SessionPicker(
@@ -231,6 +251,37 @@ fun WorkspaceScreen(vm: AppViewModel, state: UiState, snackbar: SnackbarHostStat
             onClose = vm::closePicker,
         )
     }
+}
+
+@Composable
+private fun FontSizeDialog(current: Float, onSelect: (Float) -> Unit, onDismiss: () -> Unit) {
+    val options = listOf(
+        0.85f to R.string.font_small,
+        1f to R.string.font_normal,
+        1.15f to R.string.font_large,
+        1.3f to R.string.font_larger,
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.font_size)) },
+        text = {
+            Column {
+                options.forEach { (scale, label) ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onSelect(scale) }.padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = kotlin.math.abs(current - scale) < 0.01f, onClick = { onSelect(scale) })
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(label))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
+        },
+    )
 }
 
 @Composable

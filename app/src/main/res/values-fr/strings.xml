@@ -93,6 +93,11 @@
     <string name="photo_ready">Photo prête à l\'envoi</string>
     <string name="remove_photo">Retirer la photo</string>
     <string name="file_share_unavailable">Partage de fichier indisponible</string>
+    <string name="font_size">Taille de la police</string>
+    <string name="font_small">Petite</string>
+    <string name="font_normal">Normale</string>
+    <string name="font_large">Grande</string>
+    <string name="font_larger">Très grande</string>
     <string name="resize_photos">Redimensionner les photos avant envoi (1024 px)</string>
     <string name="message_hint">Message pour opencode…</string>
     <string name="waiting_first_message">En attente du premier message…</string>

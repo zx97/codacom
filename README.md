@@ -75,6 +75,8 @@ is replicated.
   scroll up, with a "new message" badge when content arrives while reading.
 - **Paginated history**: "Load older messages" walks back through the session
   in pages of 50 (API cursors), without losing pagination on refresh.
+- **Font size**: four levels in the ⋮ menu (small to larger), applied to the
+  whole interface through the density scale and remembered across launches.
 - **Terminal font**: bundled JetBrains Mono (OFL), covering the whole box
   drawing block, so ASCII diagrams and tables stay aligned.
 - **Embedded licence**: the GPL text is copied into the APK assets at build

@@ -86,6 +86,8 @@ data class UiState(
     val sending: Boolean = false,
     /** When false (default) photos are sent untouched; true restores the 1024 px downscale. */
     val resizePhotos: Boolean = false,
+    /** Text scale chosen in the menu: 1.0 is the system size. */
+    val fontScale: Float = 1f,
     val notice: Notice? = null,
 ) {
     val connectedProfile: Profile? get() = (connection as? ConnectionState.Connected)?.profile
@@ -117,7 +119,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         val profiles = store.list()
-        _state.update { it.copy(profiles = profiles, resizePhotos = store.resizePhotos) }
+        _state.update {
+            it.copy(
+                profiles = profiles,
+                resizePhotos = store.resizePhotos,
+                fontScale = store.fontScale,
+            )
+        }
         // Resume the previous workspace after the process was killed, so a
         // session is never "lost" just because Android reclaimed the app.
         val last = store.lastProfileId()?.let { id -> profiles.firstOrNull { it.id == id } }
@@ -557,6 +565,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setResizePhotos(enabled: Boolean) {
         store.resizePhotos = enabled
         _state.update { it.copy(resizePhotos = enabled) }
+    }
+
+    /** Applies a text scale to the whole UI (1.0 = system size). */
+    fun setFontScale(scale: Float) {
+        store.fontScale = scale
+        _state.update { it.copy(fontScale = store.fontScale) }
     }
 
     // ------------------------------------------------------------------- chat

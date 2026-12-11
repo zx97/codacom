@@ -8,6 +8,8 @@
   1024 px downscale is now an option ("Resize photos before sending").
 - Sailfish: the upload keeps the original file name and no longer deletes the
   source file when nothing was re-encoded.
+- Android: font size setting (menu ⋮ → Font size), four levels, applied to the
+  whole UI and remembered.
 
 ## 0.1.1 — 2026-11-29
 

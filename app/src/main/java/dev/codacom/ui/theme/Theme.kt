@@ -6,6 +6,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -28,7 +31,11 @@ private val DarkColors = darkColorScheme(
 )
 
 @Composable
-fun CodacomTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun CodacomTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    fontScale: Float = 1f,
+    content: @Composable () -> Unit,
+) {
     val colors = if (darkTheme) DarkColors else LightColors
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -38,5 +45,12 @@ fun CodacomTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composabl
             WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
         }
     }
-    MaterialTheme(colorScheme = colors, content = content)
+    // Scaling the density scales every sp text uniformly, exactly like the
+    // system "font size" setting, without touching the layout dimensions.
+    val density = LocalDensity.current
+    CompositionLocalProvider(
+        LocalDensity provides Density(density.density, density.fontScale * fontScale),
+    ) {
+        MaterialTheme(colorScheme = colors, content = content)
+    }
 }
