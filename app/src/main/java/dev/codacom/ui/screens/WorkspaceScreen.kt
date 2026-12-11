@@ -1,6 +1,10 @@
 package dev.codacom.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -25,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -77,13 +82,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 import dev.codacom.api.FormInfo
 import dev.codacom.R
+import dev.codacom.ui.decodeImageUri
+import dev.codacom.ui.finalizeGalleryImage
+import dev.codacom.ui.galleryTarget
 import dev.codacom.api.PermissionRequest
 import dev.codacom.api.SessionInfo
 import dev.codacom.ui.AppViewModel
@@ -136,6 +143,15 @@ fun WorkspaceScreen(vm: AppViewModel, state: UiState, snackbar: SnackbarHostStat
                                     menuOpen = false
                                     vm.forgetHostKey()
                                 },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.resize_photos)) },
+                                trailingIcon = {
+                                    if (state.resizePhotos) {
+                                        Icon(Icons.Default.Check, contentDescription = null)
+                                    }
+                                },
+                                onClick = { vm.setResizePhotos(!state.resizePhotos) },
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.action_about)) },
@@ -284,7 +300,7 @@ private fun SessionPane(
     state: UiState,
     session: SessionInfo,
     running: Boolean,
-    onSend: (String, File?) -> Unit,
+    onSend: (String, Uri?) -> Unit,
     onInterrupt: () -> Unit,
     onReply: (PermissionRequest, String) -> Unit,
     onFormReply: (FormInfo, kotlinx.serialization.json.JsonObject) -> Unit,
@@ -376,60 +392,78 @@ private fun Composer(
     sessionId: String,
     running: Boolean,
     sending: Boolean,
-    onSend: (String, File?) -> Unit,
+    onSend: (String, Uri?) -> Unit,
     onInterrupt: () -> Unit,
 ) {
     var text by rememberSaveable(sessionId) { mutableStateOf("") }
-    var photo by remember(sessionId) { mutableStateOf<File?>(null) }
-    var pendingFile by remember(sessionId) { mutableStateOf<File?>(null) }
+    var photo by remember(sessionId) { mutableStateOf<Uri?>(null) }
+    var pendingUri by remember(sessionId) { mutableStateOf<Uri?>(null) }
     var attachError by remember(sessionId) { mutableStateOf<String?>(null) }
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
 
+    // The camera writes straight into Pictures/codacom through MediaStore, so the
+    // photo shows up in the gallery and no temporary file is needed.
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val target = pendingUri
+        pendingUri = null
+        if (target == null) return@rememberLauncherForActivityResult
         if (ok) {
-            photo = pendingFile
+            finalizeGalleryImage(context, target)
+            photo = target
             attachError = null
+        } else {
+            runCatching { context.contentResolver.delete(target, null, null) }
         }
-        pendingFile = null
     }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
-            scope.launch {
-                val file = withContext(Dispatchers.IO) { copyToCache(context, uri) }
-                if (file != null) {
-                    photo = file
-                    attachError = null
-                } else {
-                    attachError = context.getString(R.string.image_unreadable)
-                }
-            }
+            photo = uri
+            attachError = null
         }
     }
 
     fun capture() {
-        val dir = File(context.cacheDir, "images").apply { mkdirs() }
-        val file = File(dir, "photo-${System.currentTimeMillis()}.jpg")
-        pendingFile = file
-        val uri = runCatching {
-            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-        }.getOrNull()
-        if (uri == null) {
-            pendingFile = null
+        val target = galleryTarget(context)
+        if (target == null) {
             attachError = context.getString(R.string.file_share_unavailable)
             return
         }
-        runCatching { camera.launch(uri) }.onFailure {
-            pendingFile = null
+        pendingUri = target
+        runCatching { camera.launch(target) }.onFailure {
+            pendingUri = null
             attachError = context.getString(R.string.no_camera_app)
+        }
+    }
+
+    // Android 9 and older need WRITE_EXTERNAL_STORAGE to create the gallery file.
+    val storagePermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            capture()
+        } else {
+            attachError = context.getString(R.string.file_share_unavailable)
+        }
+    }
+
+    fun captureOrRequest() {
+        val needsPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.WRITE_EXTERNAL_STORAGE,
+            ) != PackageManager.PERMISSION_GRANTED
+        if (needsPermission) {
+            storagePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        } else {
+            capture()
         }
     }
 
     Surface(tonalElevation = 3.dp) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
-            photo?.let { file ->
+            photo?.let { uri ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    FileThumb(file, Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)))
+                    UriThumb(uri, Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)))
                     Spacer(Modifier.width(8.dp))
                     Text(
                         stringResource(R.string.photo_ready),
@@ -445,7 +479,7 @@ private fun Composer(
                 Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                IconButton(onClick = { capture() }, enabled = !sending) {
+                IconButton(onClick = { captureOrRequest() }, enabled = !sending) {
                     Icon(Icons.Default.PhotoCamera, contentDescription = stringResource(R.string.take_photo))
                 }
                 IconButton(onClick = { gallery.launch("image/*") }, enabled = !sending) {
@@ -493,9 +527,10 @@ private fun Composer(
 
 @SuppressLint("ProduceStateDoesNotAssignValue")
 @Composable
-private fun FileThumb(file: File, modifier: Modifier = Modifier) {
-    val bitmap by produceState<android.graphics.Bitmap?>(null, file.absolutePath) {
-        value = withContext(Dispatchers.Default) { dev.codacom.ui.decodeImageFile(file, 256) }
+private fun UriThumb(uri: Uri, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val bitmap by produceState<android.graphics.Bitmap?>(null, uri) {
+        value = withContext(Dispatchers.Default) { decodeImageUri(context, uri, 256) }
     }
     bitmap?.let {
         Image(
@@ -506,15 +541,6 @@ private fun FileThumb(file: File, modifier: Modifier = Modifier) {
         )
     }
 }
-
-private fun copyToCache(context: android.content.Context, uri: android.net.Uri): File? = runCatching {
-    val dir = File(context.cacheDir, "images").apply { mkdirs() }
-    val file = File(dir, "pick-${System.currentTimeMillis()}.jpg")
-    context.contentResolver.openInputStream(uri)?.use { input ->
-        file.outputStream().use { output -> input.copyTo(output) }
-    } ?: return null
-    file.takeIf { it.length() > 0 }
-}.getOrNull()
 
 @Composable
 private fun EmptyConversation(running: Boolean) {

@@ -84,6 +84,8 @@ data class UiState(
     val activity: String? = null,
     /** True while a message (and its attachment) is being uploaded. */
     val sending: Boolean = false,
+    /** When false (default) photos are sent untouched; true restores the 1024 px downscale. */
+    val resizePhotos: Boolean = false,
     val notice: Notice? = null,
 ) {
     val connectedProfile: Profile? get() = (connection as? ConnectionState.Connected)?.profile
@@ -115,7 +117,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         val profiles = store.list()
-        _state.update { it.copy(profiles = profiles) }
+        _state.update { it.copy(profiles = profiles, resizePhotos = store.resizePhotos) }
         // Resume the previous workspace after the process was killed, so a
         // session is never "lost" just because Android reclaimed the app.
         val last = store.lastProfileId()?.let { id -> profiles.firstOrNull { it.id == id } }
@@ -551,9 +553,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Photos are sent untouched by default; this restores the 1024 px downscale. */
+    fun setResizePhotos(enabled: Boolean) {
+        store.resizePhotos = enabled
+        _state.update { it.copy(resizePhotos = enabled) }
+    }
+
     // ------------------------------------------------------------------- chat
 
-    fun send(text: String, photo: File? = null) {
+    fun send(text: String, photo: Uri? = null) {
         val message = text.trim()
         if (message.isEmpty() && photo == null) return
         val sessionId = _state.value.selected ?: return
@@ -588,23 +596,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Re-encodes the picture as a reasonably sized JPEG (longest side 1280 px) so the
-     * upload stays small and the image is upright (EXIF orientation applied).
+     * Returns the bytes to upload. By default the original file is sent as-is;
+     * with the "resize" option enabled the image is downscaled to 1024 px,
+     * rotated according to EXIF and re-encoded as JPEG q78.
      */
-    private fun preparePhoto(file: File): Pair<String, ByteArray> {
+    private fun preparePhoto(uri: Uri): Pair<String, ByteArray> {
         val name = "photo-${System.currentTimeMillis()}.jpg"
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(file.absolutePath, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
-            return name to file.readBytes()
-        }
-        var sample = 1
-        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > MAX_IMAGE_DIM) sample *= 2
-        val bitmap = BitmapFactory.decodeFile(
-            file.absolutePath,
-            BitmapFactory.Options().apply { inSampleSize = sample },
-        ) ?: return name to file.readBytes()
-        val rotation = exifRotation(file)
+        val context = getApplication<Application>()
+        val raw = readImageBytes(context, uri) ?: return name to ByteArray(0)
+        if (!store.resizePhotos) return name to raw
+
+        val bitmap = decodeImageUri(context, uri, MAX_IMAGE_DIM) ?: return name to raw
+        val rotation = runCatching {
+            context.contentResolver.openInputStream(uri)?.use { ExifInterface(it) }?.let { exif ->
+                when (exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                    ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                    ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                    ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                    else -> 0f
+                }
+            } ?: 0f
+        }.getOrDefault(0f)
         val oriented = if (rotation != 0f) {
             Bitmap.createBitmap(
                 bitmap,
@@ -623,16 +635,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         oriented.recycle()
         return name to out.toByteArray()
     }
-
-    private fun exifRotation(file: File): Float = runCatching {
-        val exif = ExifInterface(file.absolutePath)
-        when (exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
-            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-            else -> 0f
-        }
-    }.getOrDefault(0f)
 
     fun interrupt() {
         val sessionId = _state.value.selected ?: return

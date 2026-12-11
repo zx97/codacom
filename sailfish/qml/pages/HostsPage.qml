@@ -77,6 +77,10 @@ Page {
                 onClicked: controller.generateKeyFor(0)
             }
             MenuItem {
+                text: (controller.resizePhotos ? "✓ " : "") + qsTr("Redimensionner les photos (1024 px)")
+                onClicked: controller.resizePhotos = !controller.resizePhotos
+            }
+            MenuItem {
                 text: qsTr("À propos")
                 onClicked: pageStack.push(Qt.resolvedUrl("AboutPage.qml"))
             }

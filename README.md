@@ -49,11 +49,13 @@ is replicated.
   collapsed reasoning, shell commands, end of turn. Updates arrive through the
   SSE stream `/api/event`, followed by a targeted reload.
 - **Sending prompts** and **interrupting** the agent from the phone.
-- **Photo attachments**: camera or gallery, resized (1024 px, JPEG q78), pushed
-  over SSH into `~/.cache/codacom/uploads/` on the host, then sent with the
-  prompt as `files: [{uri: file://…}]` — the server reads the file locally and
-  stores the image as base64. Received photos are shown as thumbnails in the
-  conversation.
+- **Photo attachments**: the camera writes into `Pictures/codacom/` through
+  MediaStore, so the shot is in the phone gallery; a gallery pick is sent as-is
+  without being copied. Photos are uploaded **untouched** by default (menu ⋮ →
+  "Resize photos before sending" restores the 1024 px, JPEG q78 downscale),
+  pushed over SSH into `~/.cache/codacom/uploads/` on the host, then sent with
+  the prompt as `files: [{uri: file://…}]`. Received photos are shown as
+  thumbnails in the conversation.
 - **Permission requests**: banner with "Once / Always / Reject".
 - **Agent questions** (`question` forms): text, number, boolean, single/multi
   choice, `when` conditions, answer sent back to the agent.
@@ -260,7 +262,8 @@ directly (`dev.codacom.extra.SESSION_ID` extra, `singleTop` activity). Android
   arbitrary files).
 - Images are stored **as base64 in every message** by the server: history is
   therefore limited to the last 40 messages and refreshed at most every 600 ms
-  to avoid saturating the tunnel.
+  to avoid saturating the tunnel. Full-size photos make each message much
+  heavier; the resize option exists for that reason.
 - The camera is the system one (no built-in preview, no `CAMERA` permission
   needed: a `FileProvider` shares the file).
 - No PTY terminal.

@@ -316,6 +316,11 @@
         <translation>OpenCode sessions remotely</translation>
     </message>
     <message>
+        <location filename="../qml/pages/HostsPage.qml" line="80" />
+        <source>Redimensionner les photos (1024 px)</source>
+        <translation>Resize photos (1024 px)</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/HostsPage.qml" line="58" />
         <source>Modifier</source>
         <translation>Edit</translation>

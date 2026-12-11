@@ -27,7 +27,7 @@ tab per open session.
 | Session list, tabs, restore on launch | ✅ |
 | Conversation (text, tools, reasoning, shell), send, interrupt | ✅ |
 | Permissions (once / always / reject) | ✅ |
-| Photo attachment (`ImagePickerPage`, 1024 px resize) | ✅ |
+| Photo attachment (`ImagePickerPage`, sent untouched by default, optional 1024 px resize) | ✅ |
 | Animated activity indicator (Thinking / Tool / Answer) | ✅ |
 | Notifications (turn end, permission, question) | ✅ |
 | Screen kept on (`Nemo.KeepAlive`) | ✅ |
@@ -295,3 +295,6 @@ sailfish/
 - Source strings are French, English is the translation shipped; every other
   locale falls back to English. Another language needs one more `.ts` in
   `TRANSLATIONS`.
+- Photos are sent as-is by default (menu **Hosts → pull down → Resize photos**),
+  so a HEIC file is uploaded unchanged and decoded by the server, not by the
+  phone.

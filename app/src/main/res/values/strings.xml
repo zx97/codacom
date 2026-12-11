@@ -94,6 +94,7 @@
     <string name="photo_ready">Photo ready to send</string>
     <string name="remove_photo">Remove photo</string>
     <string name="file_share_unavailable">File sharing unavailable</string>
+    <string name="resize_photos">Resize photos before sending (1024 px)</string>
     <string name="message_hint">Message for opencode…</string>
     <string name="waiting_first_message">Waiting for the first message…</string>
     <string name="no_messages">No messages in this session</string>

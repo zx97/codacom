@@ -5,6 +5,7 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QFile>
+#include <QFileInfo>
 #include <algorithm>
 #include <QClipboard>
 #include <QDir>
@@ -36,6 +37,8 @@ AppController::AppController(QObject *parent)
     connect(&m_ssh, &SshManager::tunnelDied, this, &AppController::onTunnelDied);
 
     // Never leave the `ssh -N -L` tunnel behind when the app quits.
+    m_resizePhotos = m_settings.value(QStringLiteral("photos/resize"), false).toBool();
+
     connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, this, [this]() {
         m_api.stopEvents();
         m_ssh.stopTunnel();
@@ -146,6 +149,16 @@ void AppController::fail(const QString &message)
     emit errorTextChanged();
     emit connectionStateChanged();
     emit reconnectingChanged();
+}
+
+void AppController::setResizePhotos(bool enabled)
+{
+    if (m_resizePhotos == enabled)
+        return;
+    m_resizePhotos = enabled;
+    m_settings.setValue(QStringLiteral("photos/resize"), enabled);
+    m_settings.sync();
+    emit resizePhotosChanged();
 }
 
 void AppController::clearError()
@@ -745,9 +758,12 @@ void AppController::send(const QString &text, const QString &imagePath)
         }
         const QByteArray data = file.readAll();
         file.close();
-        QFile::remove(prepared);
+        if (prepared != imagePath)
+            QFile::remove(prepared);
 
-        const QString name = QStringLiteral("photo-%1.jpg").arg(QDateTime::currentMSecsSinceEpoch());
+        QString name = QFileInfo(prepared).fileName();
+        if (name.isEmpty())
+            name = QStringLiteral("photo-%1.jpg").arg(QDateTime::currentMSecsSinceEpoch());
         QString remote;
         QString uploadError;
         if (!m_ssh.upload(sshConfig(m_currentHost), name, data, &remote, &uploadError)) {
@@ -764,6 +780,9 @@ void AppController::send(const QString &text, const QString &imagePath)
 
 QString AppController::prepareImage(const QString &path, QString *error) const
 {
+    if (!m_resizePhotos)
+        return path;    // send the original file, untouched
+
     QImage image(path);
     if (image.isNull()) {
         if (error)

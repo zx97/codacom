@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Android: photos taken with the app are saved in the phone gallery under
+  `Pictures/codacom/`; gallery picks are sent without being copied.
+- Android and Sailfish: photos are sent **untouched** by default. The former
+  1024 px downscale is now an option ("Resize photos before sending").
+- Sailfish: the upload keeps the original file name and no longer deletes the
+  source file when nothing was re-encoded.
+
 ## 0.1.1 — 2026-11-29
 
 - Sailfish: the app connects again — Sailjail's private-bin hid `ssh` and

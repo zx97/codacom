@@ -48,6 +48,8 @@ class AppController : public QObject
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(bool sending READ sending NOTIFY sendingChanged)
     Q_PROPERTY(QString activityText READ activityText NOTIFY activityChanged)
+    // Photos are sent untouched by default; this restores the 1024 px downscale.
+    Q_PROPERTY(bool resizePhotos READ resizePhotos WRITE setResizePhotos NOTIFY resizePhotosChanged)
 
     Q_PROPERTY(QString browsePath READ browsePath NOTIFY browseChanged)
     Q_PROPERTY(QVariantList browseEntries READ browseEntries NOTIFY browseChanged)
@@ -112,6 +114,8 @@ public slots:
     void deleteHost(int index);
     void generateKeyFor(int index);
     void clearError();
+    bool resizePhotos() const { return m_resizePhotos; }
+    void setResizePhotos(bool enabled);
     Q_INVOKABLE void copyText(const QString &text);
     Q_INVOKABLE QString titleForSession(const QString &sessionId) const;
     Q_INVOKABLE QString licenseText() const;
@@ -133,6 +137,7 @@ signals:
     void busyChanged();
     void sendingChanged();
     void activityChanged();
+    void resizePhotosChanged();
     void browseChanged();
     void toast(const QString &text);
 
@@ -174,6 +179,7 @@ private:
     QString prepareImage(const QString &path, QString *error) const;
 
     QSettings m_settings;
+    bool m_resizePhotos = false;
     SshManager m_ssh;
     OpenCodeApi m_api;
     QTimer m_refreshTimer;

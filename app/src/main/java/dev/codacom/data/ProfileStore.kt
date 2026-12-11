@@ -76,6 +76,13 @@ class ProfileStore(context: Context) {
         }
     }
 
+    /** Send photos untouched by default; the option restores the old 1024 px downscale. */
+    var resizePhotos: Boolean
+        get() = prefs.getBoolean(KEY_RESIZE_PHOTOS, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_RESIZE_PHOTOS, value).apply()
+        }
+
     fun secrets(profileId: String): ProfileSecrets = secrets.get(profileId)
 
     fun saveSecrets(profileId: String, value: ProfileSecrets) = secrets.put(profileId, value)
@@ -118,5 +125,6 @@ class ProfileStore(context: Context) {
         const val KEY_LAST_PROFILE = "last-profile"
         const val KEY_HOSTKEY_PREFIX = "hostkey:"
         const val KEY_TABS_PREFIX = "tabs:"
+        const val KEY_RESIZE_PHOTOS = "resize-photos"
     }
 }
