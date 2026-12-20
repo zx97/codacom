@@ -99,6 +99,10 @@
     <string name="update_later">Plus tard</string>
     <string name="update_none">Vous êtes à jour (%1$s)</string>
     <string name="update_check">Rechercher une mise à jour</string>
+    <string name="tab_rename">Renommer l\'onglet</string>
+    <string name="tab_color">Couleur</string>
+    <string name="tab_color_none">Aucune</string>
+    <string name="tab_name_hint">Nom de la session</string>
     <string name="font_size">Taille de la police</string>
     <string name="font_small">Petite</string>
     <string name="font_normal">Normale</string>

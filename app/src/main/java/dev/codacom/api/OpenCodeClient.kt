@@ -292,6 +292,28 @@ class OpenCodeClient(baseUrl: String, private val password: String) : Closeable 
             }
         }
 
+    private suspend fun patch(path: String, body: JsonElement?, directory: String?): String =
+        withContext(Dispatchers.IO) {
+            val payload = body?.toString().orEmpty().toRequestBody(JSON)
+            val request = Request.Builder()
+                .url(url(path))
+                .header("Authorization", auth)
+                .header("Accept", "application/json")
+                .apply { if (!directory.isNullOrBlank()) header("x-opencode-directory", encodeDirectory(directory)) }
+                .patch(payload)
+                .build()
+            http.newCall(request).execute().use { response ->
+                val text = response.body?.string().orEmpty()
+                if (!response.isSuccessful) throw ApiException(response.code, apiMessage(response.code, text))
+                text
+            }
+        }
+
+    /** Renames the session on the server, so every client and the TUI see it. */
+    suspend fun renameSession(sessionID: String, title: String, directory: String?) {
+        patch("/api/session/$sessionID", buildJsonObject { put("title", title) }, directory)
+    }
+
     private suspend fun <T> postFor(
         path: String,
         body: JsonElement?,

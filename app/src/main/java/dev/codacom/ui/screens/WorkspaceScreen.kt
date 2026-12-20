@@ -8,7 +8,9 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -292,6 +294,7 @@ private fun FontSizeDialog(current: Float, onSelect: (Float) -> Unit, onDismiss:
     )
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SessionTabs(state: UiState, vm: AppViewModel) {
     if (state.tabs.isEmpty()) {
@@ -310,13 +313,21 @@ private fun SessionTabs(state: UiState, vm: AppViewModel) {
         return
     }
     val selectedIndex = state.tabs.indexOf(state.selected).coerceAtLeast(0)
+    var editing by remember { mutableStateOf<String?>(null) }
     ScrollableTabRow(selectedTabIndex = selectedIndex, edgePadding = 4.dp) {
         state.tabs.forEach { id ->
             val session = state.session(id)
             val selected = id == state.selected
+            val tint = tabColor(state.tabColors[id])
             Tab(
                 selected = selected,
-                onClick = { vm.selectTab(id) },
+                // Long press opens the rename/colour dialog; the click is handled
+                // by the combinedClickable modifier so both gestures live together.
+                onClick = {},
+                modifier = Modifier.combinedClickable(
+                    onClick = { vm.selectTab(id) },
+                    onLongClick = { editing = id },
+                ),
                 text = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
@@ -324,7 +335,7 @@ private fun SessionTabs(state: UiState, vm: AppViewModel) {
                                 .size(6.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    if (id in state.activeIds) MaterialTheme.colorScheme.primary
+                                    tint ?: if (id in state.activeIds) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.outline,
                                 ),
                         )
@@ -333,6 +344,7 @@ private fun SessionTabs(state: UiState, vm: AppViewModel) {
                             session?.displayTitle?.take(26) ?: id,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            color = tint ?: Color.Unspecified,
                         )
                         if (selected) {
                             Spacer(Modifier.width(6.dp))
@@ -352,6 +364,96 @@ private fun SessionTabs(state: UiState, vm: AppViewModel) {
             text = { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.open_session), modifier = Modifier.size(18.dp)) },
         )
     }
+    editing?.let { id ->
+        val session = state.session(id)
+        TabEditDialog(
+            initialTitle = session?.displayTitle ?: id,
+            initialColor = state.tabColors[id],
+            onSave = { title, color ->
+                if (session != null && title != session.displayTitle) vm.renameSession(id, title)
+                if (color != state.tabColors[id]) vm.setTabColor(id, color)
+                editing = null
+            },
+            onDismiss = { editing = null },
+        )
+    }
+}
+
+/** Palette offered in the tab dialog. */
+private val TAB_COLORS = listOf(
+    "#3B82F6", // blue
+    "#22C55E", // green
+    "#F59E0B", // amber
+    "#EF4444", // red
+    "#A855F7", // purple
+    "#14B8A6", // teal
+    "#EC4899", // pink
+    "#64748B", // slate
+)
+
+private fun tabColor(hex: String?): Color? =
+    hex?.let { runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull() }
+
+@Composable
+private fun TabEditDialog(
+    initialTitle: String,
+    initialColor: String?,
+    onSave: (String, String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var title by remember { mutableStateOf(initialTitle) }
+    var color by remember { mutableStateOf(initialColor) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.tab_rename)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text(stringResource(R.string.tab_name_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(stringResource(R.string.tab_color), style = MaterialTheme.typography.labelMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // "No colour" option
+                    Box(
+                        Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable { color = null },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (color == null) Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                        else Text("–", style = MaterialTheme.typography.labelSmall)
+                    }
+                    TAB_COLORS.forEach { hex ->
+                        val selected = color == hex
+                        Box(
+                            Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(tabColor(hex) ?: Color.Unspecified)
+                                .clickable { color = hex },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (selected) Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(title.trim(), color) }) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        },
+    )
 }
 
 @Composable

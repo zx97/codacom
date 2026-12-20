@@ -93,6 +93,8 @@ data class UiState(
     val fontScale: Float = 1f,
     /** Set when a newer release exists; the UI shows a dialog. */
     val update: UpdateInfo? = null,
+    /** Tab colours of the connected profile: session id -> "#RRGGBB". */
+    val tabColors: Map<String, String> = emptyMap(),
     val notice: Notice? = null,
 ) {
     val connectedProfile: Profile? get() = (connection as? ConnectionState.Connected)?.profile
@@ -334,6 +336,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         tabs = tabs,
                         selected = selected,
                         reconnecting = false,
+                        tabColors = store.tabColors(profile.id),
                         notice = Notice(
                             if (resetUi) str(
                                 R.string.connected_to,
@@ -904,6 +907,32 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun selectedOrFirst(): String? = _state.value.selected ?: _state.value.tabs.firstOrNull()
 
     /** Remembers the open tabs of the connected profile for the next launch. */
+    /** Renames the session on the server (all clients see it). */
+    fun renameSession(sessionId: String, title: String) {
+        val client = api ?: return
+        val clean = title.trim()
+        if (clean.isEmpty()) return
+        val directory = _state.value.session(sessionId)?.directory
+        viewModelScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) { client.renameSession(sessionId, clean, directory) }
+            }.onSuccess {
+                _state.update { st ->
+                    st.copy(sessions = st.sessions.map { if (it.id == sessionId) it.copy(title = clean) else it })
+                }
+            }.onFailure { e ->
+                _state.update { st -> st.copy(notice = Notice(humanError(e), isError = true)) }
+            }
+        }
+    }
+
+    /** Stores a tab colour (null clears it) for the connected profile. */
+    fun setTabColor(sessionId: String, color: String?) {
+        val profileId = _state.value.connectedProfile?.id ?: return
+        store.setTabColor(profileId, sessionId, color)
+        _state.update { it.copy(tabColors = store.tabColors(profileId)) }
+    }
+
     private fun persistTabs() {
         val state = _state.value
         val profileId = state.connectedProfile?.id ?: return

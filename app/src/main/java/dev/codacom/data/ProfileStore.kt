@@ -83,6 +83,20 @@ class ProfileStore(context: Context) {
             prefs.edit().putBoolean(KEY_RESIZE_PHOTOS, value).apply()
         }
 
+    /** Per-profile, per-session tab colours (session id -> "#RRGGBB"). */
+    fun tabColors(profileId: String): Map<String, String> {
+        val raw = prefs.getString("$KEY_TABCOLORS_PREFIX$profileId", null) ?: return emptyMap()
+        return runCatching { json.decodeFromString<Map<String, String>>(raw) }.getOrDefault(emptyMap())
+    }
+
+    fun setTabColor(profileId: String, sessionId: String, color: String?) {
+        val colors = tabColors(profileId).toMutableMap()
+        if (color == null) colors.remove(sessionId) else colors[sessionId] = color
+        prefs.edit()
+            .putString("$KEY_TABCOLORS_PREFIX$profileId", json.encodeToString(colors))
+            .apply()
+    }
+
     /** UI scale applied to every text: 1.0 is the system size. */
     var fontScale: Float
         get() = prefs.getFloat(KEY_FONT_SCALE, 1f).coerceIn(0.85f, 1.5f)
@@ -134,5 +148,6 @@ class ProfileStore(context: Context) {
         const val KEY_TABS_PREFIX = "tabs:"
         const val KEY_RESIZE_PHOTOS = "resize-photos"
         const val KEY_FONT_SCALE = "font-scale"
+        const val KEY_TABCOLORS_PREFIX = "tabcolors:"
     }
 }
