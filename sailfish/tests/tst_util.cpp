@@ -21,6 +21,8 @@ private slots:
     void keyValues();
     void ports();
     void paths();
+    void alignedDiagram();
+    void textBlocks();
     void discoveryScriptRuns();
 };
 
@@ -76,6 +78,92 @@ void TstUtil::paths()
     QCOMPARE(util::parentPath(QStringLiteral("/srv/work/project/")), QStringLiteral("/srv/work"));
     QCOMPARE(util::parentPath(QStringLiteral("/")), QStringLiteral("/"));
     QCOMPARE(util::shortPath(QStringLiteral("/srv/work/src/codacom"), 2), QStringLiteral("…/src/codacom"));
+}
+
+void TstUtil::alignedDiagram()
+{
+    const QString table = QStringLiteral(
+        "| Name  | Role      |\n"
+        "|-------|-----------|\n"
+        "| manu  | admin     |\n"
+        "| lisa  | developer |\n");
+    QVERIFY(util::isAlignedDiagram(table));
+
+    const QString tree = QStringLiteral(
+        "src/\n"
+        "\u251c\u2500\u2500 main\n"
+        "\u2502   \u2514\u2500\u2500 kotlin\n"
+        "\u2514\u2500\u2500 test\n");
+    QVERIFY(util::isAlignedDiagram(tree));
+
+    const QString frame = QStringLiteral(
+        "+------+------+\n"
+        "| host | port |\n"
+        "+------+------+\n"
+        "| a    | 22   |\n"
+        "+------+------+\n");
+    QVERIFY(util::isAlignedDiagram(frame));
+
+    const QString columns = QStringLiteral(
+        "client  -> proxy  -> backend\n"
+        "tcp       443        8080\n"
+        "udp       443        8080\n");
+    QVERIFY(util::isAlignedDiagram(columns));
+
+    const QString arrow = QStringLiteral(
+        "client -> proxy\n"
+        "          |\n"
+        "          v\n"
+        "          backend\n");
+    QVERIFY(util::isAlignedDiagram(arrow));
+
+    const QString code = QStringLiteral(
+        "fun main() {\n"
+        "    if (true) {\n"
+        "        println(\"hello\")\n"
+        "    }\n"
+        "}\n");
+    QVERIFY(!util::isAlignedDiagram(code));
+
+    const QString json = QStringLiteral(
+        "{\n"
+        "  \"host\": \"example.org\",\n"
+        "  \"port\": 22\n"
+        "}\n");
+    QVERIFY(!util::isAlignedDiagram(json));
+
+    QVERIFY(!util::isAlignedDiagram(QStringLiteral("Client -> proxy -> backend.")));
+    QVERIFY(!util::isAlignedDiagram(QStringLiteral("| a | b |")));
+    QVERIFY(!util::isAlignedDiagram(QString()));
+}
+
+void TstUtil::textBlocks()
+{
+    const QString prose = QStringLiteral("Here is the plan:\n\n"
+        "| step | owner |\n"
+        "|------|-------|\n"
+        "| one  | manu  |\n"
+        "| two  | lisa  |\n\n"
+        "Then we ship.\n");
+    const QList<util::TextBlock> blocks = util::splitTextBlocks(prose);
+    QCOMPARE(blocks.size(), 3);
+    QVERIFY(!blocks.at(0).diagram && !blocks.at(0).code);
+    QVERIFY(blocks.at(1).diagram);
+    QVERIFY(blocks.at(1).text.startsWith(QStringLiteral("| step")));
+    QVERIFY(!blocks.at(2).diagram && !blocks.at(2).code);
+    QVERIFY(blocks.at(2).text.contains(QStringLiteral("Then we ship.")));
+
+    const QList<util::TextBlock> plain = util::splitTextBlocks(QStringLiteral(
+        "  - first item\n  - second item"));
+    QCOMPARE(plain.size(), 1);
+    QVERIFY(!plain.at(0).diagram);
+
+    const QList<util::TextBlock> fenced = util::splitTextBlocks(QStringLiteral(
+        "Before\n```\n+---+\n| a |\n+---+\n```\nAfter"));
+    QCOMPARE(fenced.size(), 3);
+    QVERIFY(!fenced.at(0).code && !fenced.at(0).diagram);
+    QVERIFY(fenced.at(1).diagram);
+    QVERIFY(!fenced.at(2).code && !fenced.at(2).diagram);
 }
 
 void TstUtil::discoveryScriptRuns()

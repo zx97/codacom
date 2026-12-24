@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Android and Sailfish: tables and ASCII diagrams are rendered as an image
+  scaled to the screen width instead of being wrapped; tap to open a zoomable
+  full-size view. Applies to message text, fenced blocks and tool output.
+- Android: rename a session and colour its tab (long-press on the tab).
+
 ## 0.1.2 — 2026-12-11
 
 - Android: photos taken with the app are saved in the phone gallery under

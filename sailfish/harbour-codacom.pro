@@ -28,7 +28,9 @@ OTHER_FILES += \
     qml/pages/FormPage.qml \
     qml/pages/AboutPage.qml \
     qml/pages/DirectoryPage.qml \
-    qml/components/MessageItem.qml
+    qml/pages/DiagramPage.qml \
+    qml/components/MessageItem.qml \
+    qml/components/DiagramText.qml
 
 TRANSLATIONS += translations/harbour-codacom-en.ts
 

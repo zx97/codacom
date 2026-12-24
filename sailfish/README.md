@@ -98,6 +98,14 @@ because it covers the whole Unicode box drawing block (U+2500–257F, 128/128)
 and the basic arrows: ASCII diagrams and tables stay aligned. Letter spacing is
 forced to zero, otherwise the Sailfish styles break the columns.
 
+Aligned blocks are detected in C++ (`util::isAlignedDiagram`, mirroring
+`Diagram.kt` on Android) and split out of the message text
+(`util::splitTextBlocks`): a Markdown or ASCII table, a tree or a box-drawing
+diagram is drawn by `DiagramText.qml` at its natural layout then scaled
+uniformly to the block width, so columns stay aligned on any screen width.
+Tapping it opens `DiagramPage.qml`, the same diagram at full size with both
+scroll directions.
+
 ## Deploying to the device
 
 Without the Sailfish SDK (`sfdk`), the build runs in the community **Platform

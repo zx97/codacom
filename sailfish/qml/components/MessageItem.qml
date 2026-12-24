@@ -12,26 +12,6 @@ Item {
     width: ListView.view ? ListView.view.width : 0
     height: column.height + Theme.paddingSmall
 
-    /** Splits a text into plain and ```-fenced code segments. */
-    function segments(text) {
-        var out = []
-        if (!text)
-            return out
-        var parts = text.split("```")
-        for (var i = 0; i < parts.length; i++) {
-            if (parts[i].length === 0)
-                continue
-            var value = parts[i]
-            if ((i % 2) === 1) {
-                var newline = value.indexOf("\n")
-                if (newline >= 0)
-                    value = value.substring(newline + 1)
-            }
-            out.push({ "text": value, "code": (i % 2) === 1 })
-        }
-        return out
-    }
-
     Column {
         id: column
         x: Theme.horizontalPageMargin
@@ -90,15 +70,22 @@ Item {
                 spacing: Theme.paddingSmall / 2
 
                 Repeater {
-                    model: modelData.type === "text" ? root.segments(modelData.text || "") : []
+                    model: modelData.type === "text"
+                           ? controller.textBlocks(modelData.text || "") : []
 
                     delegate: Item {
                         width: column.width
-                        height: modelData.code ? codeBox.height : plainLabel.height
+                        height: {
+                            if (modelData.kind === "code")
+                                return codeBox.height
+                            if (modelData.kind === "diagram")
+                                return diagramBox.height
+                            return plainLabel.height
+                        }
 
                         Label {
                             id: plainLabel
-                            visible: !modelData.code
+                            visible: modelData.kind === "text"
                             width: parent.width
                             text: modelData.text
                             wrapMode: Text.Wrap
@@ -110,7 +97,7 @@ Item {
 
                         Rectangle {
                             id: codeBox
-                            visible: modelData.code
+                            visible: modelData.kind === "code"
                             width: parent.width
                             height: codeLabel.height + Theme.paddingSmall
                             radius: 4
@@ -128,6 +115,29 @@ Item {
                                 font.family: root.monoFamily
                                 font.pixelSize: Theme.fontSizeExtraSmall
                                 font.letterSpacing: 0
+                            }
+                        }
+
+                        // Tables and ASCII diagrams: drawn at natural layout
+                        // then scaled to the block width, never wrapped.
+                        Rectangle {
+                            id: diagramBox
+                            visible: modelData.kind === "diagram"
+                            width: parent.width
+                            height: diagramText.height + Theme.paddingSmall
+                            radius: 4
+                            color: Theme.rgba(Theme.primaryColor, 0.08)
+
+                            DiagramText {
+                                id: diagramText
+                                x: Theme.paddingSmall
+                                y: Theme.paddingSmall / 2
+                                width: parent.width - 2 * Theme.paddingSmall
+                                fontFamily: root.monoFamily
+                                text: modelData.text
+                                textColor: Theme.secondaryColor
+                                onClicked: pageStack.push(Qt.resolvedUrl("../pages/DiagramPage.qml"),
+                                                          { "diagramText": modelData.text })
                             }
                         }
                     }

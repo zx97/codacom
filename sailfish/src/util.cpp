@@ -5,7 +5,9 @@
 #include <QJsonDocument>
 #include <QJsonValue>
 #include <QRegularExpression>
+#include <QSet>
 #include <QUrl>
+#include <QVector>
 
 QList<QByteArray> SseParser::feed(const QByteArray &line)
 {
@@ -250,6 +252,304 @@ bool isRootSession(const QJsonObject &session)
 QString base64(const QByteArray &data)
 {
     return QString::fromLatin1(data.toBase64());
+}
+
+namespace {
+
+constexpr int MAX_DIAGRAM_LINES = 400;
+constexpr int MAX_DIAGRAM_COLUMNS = 600;
+
+bool isBoxDrawing(QChar c)
+{
+    const ushort u = c.unicode();
+    return (u >= 0x2500 && u <= 0x257F) || (u >= 0x2580 && u <= 0x259F);
+}
+
+bool isConnectorChar(QChar c)
+{
+    return c == '|' || c == '+' || c == '-' || c == '^' || c == 'v'
+        || c == '*' || c == '<' || c == '>' || c == ':';
+}
+
+/** Trimmed line made only of connector symbols, excluding a pure `---` rule. */
+bool isConnectorOnly(const QString &trimmed)
+{
+    if (trimmed.isEmpty())
+        return false;
+    bool allDashes = true;
+    for (const QChar c : trimmed) {
+        if (!isConnectorChar(c))
+            return false;
+        if (c != '-')
+            allDashes = false;
+    }
+    return !allDashes;
+}
+
+int firstNonSpace(const QString &line)
+{
+    for (int i = 0; i < line.size(); ++i) {
+        if (line.at(i) != ' ')
+            return i;
+    }
+    return -1;
+}
+
+int connectorColumn(const QString &line)
+{
+    if (!isConnectorOnly(line.trimmed()))
+        return -1;
+    return firstNonSpace(line);
+}
+
+struct Gap {
+    int start;
+    int end;
+};
+
+/** Runs of two or more spaces separating two non-blank cells. */
+QList<Gap> gapsOf(const QString &line)
+{
+    QList<Gap> gaps;
+    int i = 0;
+    while (i < line.size()) {
+        if (line.at(i) == ' ') {
+            int j = i;
+            while (j < line.size() && line.at(j) == ' ')
+                ++j;
+            if (j - i >= 2 && i > 0 && j < line.size())
+                gaps.append({i, j});
+            i = j;
+        } else {
+            ++i;
+        }
+    }
+    return gaps;
+}
+
+/** Pipes at the same column on at least two lines: a table grid, not code. */
+bool looksLikePipeGrid(const QStringList &lines)
+{
+    int piped = 0;
+    QHash<int, int> perColumn;
+    for (const QString &line : lines) {
+        if (line.count('|') < 2)
+            continue;
+        ++piped;
+        for (int i = 0; i < line.size(); ++i) {
+            if (line.at(i) == '|')
+                perColumn[i] += 1;
+        }
+    }
+    if (piped < 2)
+        return false;
+    int shared = 0;
+    for (auto it = perColumn.constBegin(); it != perColumn.constEnd(); ++it) {
+        if (it.value() >= 2)
+            ++shared;
+    }
+    return shared >= 2;
+}
+
+/** A bare `|` or `v` standing under the first column of another line. */
+bool hasConnectorAlignment(const QStringList &lines)
+{
+    QSet<int> connectorColumns;
+    for (const QString &line : lines) {
+        const int column = connectorColumn(line);
+        if (column >= 0)
+            connectorColumns.insert(column);
+    }
+    if (connectorColumns.isEmpty())
+        return false;
+    for (const QString &line : lines) {
+        if (connectorColumn(line) >= 0)
+            continue;
+        if (connectorColumns.contains(firstNonSpace(line)))
+            return true;
+    }
+    return false;
+}
+
+bool hasAlignedColumns(const QStringList &lines)
+{
+    int width = 1;
+    for (const QString &line : lines)
+        width = qMax(width, line.size());
+    QVector<int> hits(width, 0);
+    QVector<bool> marked(width, false);
+    int gapLines = 0;
+    for (const QString &line : lines) {
+        const QList<Gap> gaps = gapsOf(line);
+        if (gaps.isEmpty())
+            continue;
+        ++gapLines;
+        for (const Gap &gap : gaps) {
+            for (int index = gap.start; index < gap.end; ++index)
+                marked[index] = true;
+        }
+        for (int index = 0; index < width; ++index) {
+            if (marked[index]) {
+                hits[index] += 1;
+                marked[index] = false;
+            }
+        }
+    }
+    if (gapLines < 2)
+        return false;
+    for (int count : hits) {
+        if (count >= 2)
+            return true;
+    }
+    return false;
+}
+
+} // namespace
+
+bool isAlignedDiagram(const QString &text)
+{
+    static const QRegularExpression separator(
+        QStringLiteral(R"(^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$)"));
+    static const QRegularExpression frame(QStringLiteral(R"((?:^|\s)[+|`][-+]{2,})"));
+
+    QString body = text;
+    while (body.startsWith('\n'))
+        body.remove(0, 1);
+    QStringList content;
+    for (QString line : body.split('\n')) {
+        while (!line.isEmpty() && line.at(line.size() - 1).isSpace())
+            line.chop(1);
+        if (!line.trimmed().isEmpty())
+            content.append(line);
+    }
+    if (content.size() < 2 || content.size() > MAX_DIAGRAM_LINES)
+        return false;
+
+    int maxLength = 0;
+    int framedLines = 0;
+    for (const QString &line : content) {
+        maxLength = qMax(maxLength, line.size());
+        int boxChars = 0;
+        for (const QChar c : line) {
+            if (isBoxDrawing(c))
+                ++boxChars;
+        }
+        if (boxChars > 0)
+            ++framedLines;
+        if (boxChars >= 3)
+            return true;
+    }
+    if (maxLength > MAX_DIAGRAM_COLUMNS)
+        return false;
+    if (framedLines >= 2)
+        return true;
+
+    int separators = 0;
+    int frames = 0;
+    for (const QString &line : content) {
+        if (separator.match(line).hasMatch())
+            ++separators;
+        if (frame.match(line).hasMatch())
+            ++frames;
+    }
+    if (separators > 0)
+        return true;
+    if (frames >= 2)
+        return true;
+    if (looksLikePipeGrid(content))
+        return true;
+    if (hasConnectorAlignment(content))
+        return true;
+    return hasAlignedColumns(content);
+}
+
+namespace {
+
+bool isDiagramishLine(const QString &line)
+{
+    if (line.trimmed().isEmpty())
+        return false;
+    for (const QChar c : line) {
+        if (isBoxDrawing(c))
+            return true;
+    }
+    if (line.count('|') >= 2)
+        return true;
+    const QString trimmed = line.trimmed();
+    if (isConnectorOnly(trimmed))
+        return true;
+    static const QRegularExpression frame(QStringLiteral(R"((?:^|\s)[+|`][-+]{2,})"));
+    static const QRegularExpression arrows(QStringLiteral(R"((?:--?>|<-{1,2}|=>|<=|\|->|[→←↑↓]))"));
+    static const QRegularExpression gap(QStringLiteral(R"(\S {2,}\S)"));
+    if (frame.match(line).hasMatch())
+        return true;
+    if (arrows.match(line).hasMatch())
+        return true;
+    if (gap.match(trimmed).hasMatch())
+        return true;
+    // Indented lines join the run so the alignment check sees the whole block.
+    return firstNonSpace(line) >= 2;
+}
+
+QList<TextBlock> splitPlainBlocks(const QString &text)
+{
+    const QStringList lines = text.split('\n');
+    QList<TextBlock> out;
+    QStringList buffer;
+    auto flush = [&out, &buffer]() {
+        if (buffer.isEmpty())
+            return;
+        const QString joined = buffer.join('\n');
+        if (!joined.trimmed().isEmpty())
+            out.append(TextBlock(joined, false, false));
+        buffer.clear();
+    };
+    int i = 0;
+    while (i < lines.size()) {
+        if (isDiagramishLine(lines.at(i))) {
+            int j = i;
+            while (j < lines.size() && isDiagramishLine(lines.at(j)))
+                ++j;
+            const QString run = lines.mid(i, j - i).join('\n');
+            if (j - i >= 2 && isAlignedDiagram(run)) {
+                flush();
+                out.append(TextBlock(run, false, true));
+            } else {
+                for (int k = i; k < j; ++k)
+                    buffer.append(lines.at(k));
+            }
+            i = j;
+        } else {
+            buffer.append(lines.at(i));
+            ++i;
+        }
+    }
+    flush();
+    return out;
+}
+
+} // namespace
+
+QList<TextBlock> splitTextBlocks(const QString &text)
+{
+    QList<TextBlock> out;
+    if (!text.contains(QStringLiteral("```")))
+        return splitPlainBlocks(text);
+    const QStringList parts = text.split(QStringLiteral("```"));
+    for (int index = 0; index < parts.size(); ++index) {
+        const QString &part = parts.at(index);
+        if (part.isEmpty())
+            continue;
+        if (index % 2 == 1) {
+            const int newline = part.indexOf('\n');
+            const QString code = newline >= 0 ? part.mid(newline + 1) : part;
+            const bool diagram = isAlignedDiagram(code);
+            out.append(TextBlock(code, !diagram, diagram));
+        } else {
+            out += splitPlainBlocks(part);
+        }
+    }
+    return out;
 }
 
 } // namespace util

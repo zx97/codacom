@@ -119,6 +119,8 @@ public slots:
     Q_INVOKABLE void copyText(const QString &text);
     Q_INVOKABLE QString titleForSession(const QString &sessionId) const;
     Q_INVOKABLE QString licenseText() const;
+    Q_INVOKABLE bool isAlignedDiagram(const QString &text) const;
+    Q_INVOKABLE QVariantList textBlocks(const QString &text) const;
 
 signals:
     void connectionStateChanged();

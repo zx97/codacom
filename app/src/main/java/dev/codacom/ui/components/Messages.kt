@@ -1,6 +1,7 @@
 package dev.codacom.ui.components
 
 import android.annotation.SuppressLint
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -10,6 +11,7 @@ import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -61,16 +63,22 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -79,6 +87,8 @@ import dev.codacom.R
 import dev.codacom.api.Message
 import dev.codacom.api.Part
 import dev.codacom.ui.decodeBase64Image
+import dev.codacom.ui.isAlignedDiagram
+import dev.codacom.ui.splitTextBlocks
 import dev.codacom.ui.timeAgo
 import dev.codacom.ui.toolImages
 import dev.codacom.ui.toolOutput
@@ -118,7 +128,7 @@ fun MessageList(
     // changed by a real scroll gesture, never by content growth, otherwise the
     // list would detach itself as soon as a message arrives.
     var follow by remember(sessionId) { mutableStateOf(true) }
-    var fullscreen by remember(sessionId) { mutableStateOf<String?>(null) }
+    var fullscreen by remember(sessionId) { mutableStateOf<Viewer?>(null) }
 
     val atBottom by remember {
         derivedStateOf {
@@ -184,7 +194,11 @@ fun MessageList(
                 }
             }
             items(messages, key = { it.id }) { message ->
-                MessageItem(message, onImageClick = { fullscreen = it })
+                MessageItem(
+                    message,
+                    onImageClick = { fullscreen = Viewer.Photo(it) },
+                    onDiagramClick = { fullscreen = Viewer.Diagram(it) },
+                )
             }
             if (running) {
                 item(key = "running") {
@@ -201,8 +215,11 @@ fun MessageList(
             }
         }
 
-        fullscreen?.let { data ->
-            ImageViewer(data) { fullscreen = null }
+        fullscreen?.let { target ->
+            when (target) {
+                is Viewer.Photo -> ImageViewer(target.data) { fullscreen = null }
+                is Viewer.Diagram -> DiagramViewer(target.text) { fullscreen = null }
+            }
         }
 
         if (!atBottom && messages.isNotEmpty()) {
@@ -237,12 +254,22 @@ fun MessageList(
     }
 }
 
+/** What the full-screen zoomable viewer is showing. */
+private sealed interface Viewer {
+    data class Photo(val data: String) : Viewer
+    data class Diagram(val text: String) : Viewer
+}
+
 @Composable
-private fun MessageItem(message: Message, onImageClick: (String) -> Unit) {
+private fun MessageItem(
+    message: Message,
+    onImageClick: (String) -> Unit,
+    onDiagramClick: (String) -> Unit,
+) {
     when (message.type) {
         "user" -> UserMessage(message, onImageClick)
-        "assistant" -> AssistantMessage(message, onImageClick)
-        "shell" -> ShellMessage(message)
+        "assistant" -> AssistantMessage(message, onImageClick, onDiagramClick)
+        "shell" -> ShellMessage(message, onDiagramClick)
         "idle" -> IdleMessage(message)
         "system", "compaction", "skill", "synthetic", "agent-switched", "model-switched", "location-switched" ->
             MetaMessage(message)
@@ -315,14 +342,18 @@ private fun AttachmentThumb(
 }
 
 @Composable
-private fun AssistantMessage(message: Message, onImageClick: (String) -> Unit) {
+private fun AssistantMessage(
+    message: Message,
+    onImageClick: (String) -> Unit,
+    onDiagramClick: (String) -> Unit,
+) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         message.content.forEachIndexed { index, part ->
             when (part.type) {
-                "text" -> RichText(part.text.orEmpty())
+                "text" -> RichText(part.text.orEmpty(), onDiagramClick)
                 "reasoning" -> ReasoningBlock(part, "reasoning-$index")
-                "tool" -> ToolCard(part, onImageClick)
-                else -> part.text?.let { RichText(it) }
+                "tool" -> ToolCard(part, onImageClick, onDiagramClick)
+                else -> part.text?.let { RichText(it, onDiagramClick) }
             }
         }
     }
@@ -374,6 +405,64 @@ private fun ImageViewer(data: String, onDismiss: () -> Unit) {
     }
 }
 
+/**
+ * Full-screen viewer for a table or ASCII diagram: fitted to the screen width
+ * at scale 1 and pinch-zoomable up to 6x, drawn straight from the text layout
+ * so zooming stays crisp.
+ */
+@Composable
+private fun DiagramViewer(text: String, onDismiss: () -> Unit) {
+    val style = mono(MaterialTheme.typography.bodyMedium).copy(color = Color.White)
+    val measurer = rememberTextMeasurer()
+    val trimmed = remember(text) { text.trimEnd().trim('\n') }
+    val layout = remember(trimmed) {
+        measurer.measure(
+            AnnotatedString(trimmed),
+            style = style,
+            softWrap = false,
+            maxLines = Int.MAX_VALUE,
+            constraints = Constraints(),
+        )
+    }
+    var zoom by remember(text) { mutableStateOf(1f) }
+    var offset by remember(text) { mutableStateOf(Offset.Zero) }
+    val transform = rememberTransformableState { zoomChange, panChange, _ ->
+        zoom = (zoom * zoomChange).coerceIn(1f, 6f)
+        offset = if (zoom > 1f) offset + panChange else Offset.Zero
+    }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+                .pointerInput(Unit) { detectTapGestures(onTap = { onDismiss() }) }
+                .transformable(transform),
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                val fit = minOf(
+                    size.width / layout.size.width.toFloat(),
+                    size.height / layout.size.height.toFloat(),
+                ).coerceAtMost(1f)
+                val scaleNow = fit * zoom
+                val left = (size.width - layout.size.width * scaleNow) / 2f + offset.x
+                val top = (size.height - layout.size.height * scaleNow) / 2f + offset.y
+                withTransform({
+                    translate(left = left, top = top)
+                    scale(scaleX = scaleNow, scaleY = scaleNow, pivot = Offset.Zero)
+                }) {
+                    drawText(layout)
+                }
+            }
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier.align(Alignment.TopEnd).padding(16.dp),
+            ) {
+                Icon(Icons.Default.Close, contentDescription = null, tint = Color.White)
+            }
+        }
+    }
+}
+
 @Composable
 private fun ReasoningBlock(part: Part, key: String) {
     var expanded by rememberSaveable(key) { mutableStateOf(false) }
@@ -411,7 +500,11 @@ private fun ReasoningBlock(part: Part, key: String) {
 }
 
 @Composable
-private fun ToolCard(part: Part, onImageClick: (String) -> Unit) {
+private fun ToolCard(
+    part: Part,
+    onImageClick: (String) -> Unit,
+    onDiagramClick: (String) -> Unit,
+) {
     var expanded by rememberSaveable(part.id ?: part.name) { mutableStateOf(false) }
     val status = part.state?.status.orEmpty()
     val tone = when (status) {
@@ -467,13 +560,13 @@ private fun ToolCard(part: Part, onImageClick: (String) -> Unit) {
                 part.state?.input?.let { input ->
                     Spacer(Modifier.height(8.dp))
                     Text(stringResource(R.string.tool_input), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    MonoBlock(pretty(input))
+                    MonoBlock(pretty(input), onDiagramClick)
                 }
                 val output = toolOutput(part)
                 if (output.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
                     Text(stringResource(R.string.tool_output), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    MonoBlock(output.take(4000))
+                    MonoBlock(output.take(4000), onDiagramClick)
                 }
             }
         }
@@ -501,7 +594,7 @@ private fun pretty(element: JsonElement): String = runCatching {
 }.getOrDefault(element.toString()).take(4000)
 
 @Composable
-private fun ShellMessage(message: Message) {
+private fun ShellMessage(message: Message, onDiagramClick: (String) -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
         shape = RoundedCornerShape(10.dp),
@@ -523,7 +616,7 @@ private fun ShellMessage(message: Message) {
             val output = message.output?.output.orEmpty()
             if (output.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                MonoBlock(output.takeLast(3000))
+                MonoBlock(output.takeLast(3000), onDiagramClick)
             }
         }
     }
@@ -566,7 +659,11 @@ private fun MetaMessage(message: Message) {
 }
 
 @Composable
-private fun MonoBlock(text: String) {
+private fun MonoBlock(text: String, onDiagramClick: ((String) -> Unit)? = null) {
+    if (onDiagramClick != null && isAlignedDiagram(text)) {
+        DiagramBlock(text) { onDiagramClick(text) }
+        return
+    }
     Surface(
         color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(6.dp),
@@ -582,33 +679,89 @@ private fun MonoBlock(text: String) {
     }
 }
 
-private data class Segment(val text: String, val code: Boolean)
-
-private fun splitCode(text: String): List<Segment> {
-    if (!text.contains("```")) return listOf(Segment(text, false))
-    val parts = text.split("```")
-    return parts.mapIndexedNotNull { index, part ->
-        if (part.isEmpty()) {
-            null
-        } else if (index % 2 == 1) {
-            val withoutLanguage = part.substringAfter('\n', part)
-            Segment(withoutLanguage, true)
-        } else {
-            Segment(part, false)
+/**
+ * Draws an aligned text block (table, tree, ASCII diagram) as a picture whose
+ * width fits the screen: the text layout is measured once and scaled down
+ * uniformly, so columns stay aligned whatever the screen width. Tapping it
+ * opens the zoomable [DiagramViewer].
+ */
+@Composable
+private fun DiagramBlock(text: String, onClick: () -> Unit) {
+    val style = mono(MaterialTheme.typography.bodySmall).copy(
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    val measurer = rememberTextMeasurer()
+    val trimmed = remember(text) { text.trimEnd().trim('\n') }
+    val layout = remember(trimmed, style) {
+        measurer.measure(
+            AnnotatedString(trimmed),
+            style = style,
+            softWrap = false,
+            maxLines = Int.MAX_VALUE,
+            constraints = Constraints(),
+        )
+    }
+    val density = LocalDensity.current
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(6.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+    ) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(8.dp)) {
+            val widthPx = layout.size.width.toFloat().coerceAtLeast(1f)
+            val heightPx = layout.size.height.toFloat()
+            val scale = (constraints.maxWidth / widthPx).coerceAtMost(1f)
+            val shownHeight = with(density) { (heightPx * scale).toDp() }
+            Canvas(Modifier.fillMaxWidth().height(shownHeight)) {
+                if (scale >= 1f) {
+                    drawText(layout)
+                } else {
+                    withTransform({
+                        scale(scaleX = scale, scaleY = scale, pivot = Offset.Zero)
+                    }) {
+                        drawText(layout)
+                    }
+                }
+            }
         }
     }
 }
 
+private enum class SegmentKind { TEXT, CODE, DIAGRAM }
+
+private data class Segment(val text: String, val kind: SegmentKind)
+
+private fun splitCode(text: String): List<Segment> {
+    if (!text.contains("```")) return plainSegments(text)
+    val segments = mutableListOf<Segment>()
+    text.split("```").forEachIndexed { index, part ->
+        when {
+            part.isEmpty() -> Unit
+            // Odd indices are the inside of a fenced code block.
+            index % 2 == 1 -> segments += Segment(part.substringAfter('\n', part), SegmentKind.CODE)
+            else -> segments += plainSegments(part)
+        }
+    }
+    return segments
+}
+
+private fun plainSegments(text: String): List<Segment> =
+    splitTextBlocks(text).map { block ->
+        Segment(block.text, if (block.diagram) SegmentKind.DIAGRAM else SegmentKind.TEXT)
+    }
+
 @Composable
-fun RichText(text: String) {
+fun RichText(text: String, onDiagramClick: (String) -> Unit = {}) {
     val segments = remember(text) { splitCode(text) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         segments.forEach { segment ->
-            if (segment.code) {
-                MonoBlock(segment.text)
-            } else if (segment.text.isNotBlank()) {
-                SelectionContainer {
-                    Text(segment.text.trimEnd('\n'), style = mono(MaterialTheme.typography.bodyMedium))
+            when (segment.kind) {
+                SegmentKind.CODE -> MonoBlock(segment.text, onDiagramClick)
+                SegmentKind.DIAGRAM -> DiagramBlock(segment.text) { onDiagramClick(segment.text) }
+                SegmentKind.TEXT -> if (segment.text.isNotBlank()) {
+                    SelectionContainer {
+                        Text(segment.text.trimEnd('\n'), style = mono(MaterialTheme.typography.bodyMedium))
+                    }
                 }
             }
         }

@@ -182,6 +182,26 @@ QString AppController::licenseText() const
     return QString::fromUtf8(file.readAll());
 }
 
+bool AppController::isAlignedDiagram(const QString &text) const
+{
+    return util::isAlignedDiagram(text);
+}
+
+QVariantList AppController::textBlocks(const QString &text) const
+{
+    QVariantList blocks;
+    const QList<util::TextBlock> parsed = util::splitTextBlocks(text);
+    for (const util::TextBlock &block : parsed) {
+        QVariantMap map;
+        map.insert(QStringLiteral("text"), block.text);
+        map.insert(QStringLiteral("kind"), block.diagram ? QStringLiteral("diagram")
+                                           : block.code ? QStringLiteral("code")
+                                                        : QStringLiteral("text"));
+        blocks.append(map);
+    }
+    return blocks;
+}
+
 QString AppController::titleForSession(const QString &sessionId) const
 {
     const QString title = sessionField(sessionId, QStringLiteral("title"));

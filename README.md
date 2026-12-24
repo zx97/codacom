@@ -80,6 +80,10 @@ is replicated.
   whole interface through the density scale and remembered across launches.
 - **Terminal font**: bundled JetBrains Mono (OFL), covering the whole box
   drawing block, so ASCII diagrams and tables stay aligned.
+- **Tables and ASCII diagrams as images**: an aligned block (Markdown or
+  ASCII table, tree, box drawing) is detected and drawn as a picture scaled to
+  the screen width instead of being wrapped; tapping it opens a pinch-zoom
+  viewer (up to 6×). The same applies to aligned tool output.
 - **Embedded licence**: the GPL text is copied into the APK assets at build
   time and readable through **Menu ⋮ → About** (and the ⓘ icon of the home
   screen).
@@ -260,9 +264,10 @@ directly (`dev.codacom.extra.SESSION_ID` extra, `singleTop` activity). Android
 
 ## Accepted limitations (v1)
 
-- Partial Markdown rendering: code blocks are recognised, the rest is shown as
-  selectable text. Only images are supported as attachments (no PDF, no
-  arbitrary files).
+- Partial Markdown rendering: code blocks are recognised, aligned tables and
+  ASCII diagrams are drawn as an image scaled to the screen width (tap to
+  zoom), the rest is shown as selectable text. Only images are supported as
+  attachments (no PDF, no arbitrary files).
 - Images are stored **as base64 in every message** by the server: history is
   therefore limited to the last 40 messages and refreshed at most every 600 ms
   to avoid saturating the tunnel. Full-size photos make each message much
